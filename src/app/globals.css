@@ -1,4 +1,10 @@
+/*
+ * CSS layer order: later layers win. React Flow ships its CSS in the `xyflow` layer,
+ * so placing it before `components` and `utilities` means our classes override it.
+ */
+@layer theme, base, xyflow, components, utilities;
 @import "tailwindcss";
+@import "@xyflow/react/style.css";
 
 /*
  * MEMPHIS DESIGN TOKENS
@@ -94,6 +100,38 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
   padding-bottom: 8px;
+}
+
+/* REACT FLOW, Memphis style. Overrides React Flow's own CSS variables. */
+@layer components {
+  .react-flow {
+    --xy-edge-stroke: var(--color-ink);
+    --xy-edge-stroke-width: 2.5;
+    --xy-edge-stroke-selected: var(--color-accent);
+    --xy-connectionline-stroke: var(--color-accent);
+    --xy-connectionline-stroke-width: 2.5;
+    --xy-controls-button-background-color: var(--color-surface);
+    --xy-controls-button-background-color-hover: var(--color-yellow);
+    --xy-controls-button-color: var(--color-ink);
+    --xy-controls-button-color-hover: var(--color-ink);
+    --xy-controls-button-border-color: var(--color-ink);
+    --xy-controls-box-shadow: 4px 4px 0 var(--color-ink);
+    --xy-attribution-background-color: var(--color-surface);
+  }
+
+  .react-flow__controls {
+    border: 3px solid var(--color-ink);
+  }
+
+  .react-flow__controls-button {
+    width: 32px;
+    height: 32px;
+  }
+
+  .react-flow__minimap {
+    border: 3px solid var(--color-ink);
+    box-shadow: 4px 4px 0 var(--color-ink);
+  }
 }
 
 @layer base {

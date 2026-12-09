@@ -34,7 +34,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </a>
         <ToastProvider>
           <Header />
-          <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-10">
+          {/* Full width; pages use <Container> for a centered column, the builder doesn't. */}
+          <main id="main" className="flex flex-1 flex-col">
             {children}
           </main>
         </ToastProvider>

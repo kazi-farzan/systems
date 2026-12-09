@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { Container } from "@/components/layout/Container";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink, IconButton } from "@/components/ui/Button";
 import { Card, CardTitle, type CardShadow } from "@/components/ui/Card";
@@ -69,7 +70,7 @@ function Section({
 
 export default function StyleguidePage() {
   return (
-    <div className="grid gap-10 md:grid-cols-2">
+    <Container className="grid gap-10 md:grid-cols-2">
       <Card as="section" shadow="purple" className="md:col-span-2">
         <h1 className="text-big">Styleguide</h1>
         <p className="mt-2 max-w-2xl text-muted">
@@ -236,6 +237,6 @@ export default function StyleguidePage() {
         </div>
         <p className="mt-3 text-muted">Text never sits on a pattern, only on solid fills.</p>
       </Section>
-    </div>
+    </Container>
   );
 }
