@@ -1,0 +1,12 @@
+# Generated or installed files: Prettier should never touch these
+node_modules
+.next
+out
+build
+drizzle
+package-lock.json
+next-env.d.ts
+
+# Spec documents: keep exactly as written
+PROJECT_BRIEF.md
+AGENTS.md

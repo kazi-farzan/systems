@@ -1,0 +1,8 @@
+# Always use LF line endings in this repo (matches Prettier, Vercel and Linux servers),
+# even on Windows where git would otherwise convert them to CRLF.
+* text=auto eol=lf
+
+# Binary files: never touch
+*.ico binary
+*.png binary
+*.jpg binary
