@@ -17,13 +17,18 @@ import {
   type DefaultEdgeOptions,
   type IsValidConnection,
   type NodeTypes,
-  type OnConnect,
+  type OnBeforeDelete,
 } from "@xyflow/react";
-import { useCallback, useRef, type DragEvent } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Circle, Squiggle, Triangle } from "@/components/ui/Decorations";
+import { useToast } from "@/components/ui/Toast";
 import { CATEGORY_BY_ID, categoryStyle, type CategoryId } from "@/data/categories";
+import { OPTION_BY_ID, describeSwap } from "@/data/catalog";
+import { BuilderContext, type BuilderContextValue } from "./BuilderContext";
+import { HistoryToolbar } from "./HistoryToolbar";
+import { Inspector } from "./Inspector";
 import { PartsBin } from "./PartsBin";
 import { SlotNodeView } from "./SlotNodeView";
 import {
@@ -31,9 +36,12 @@ import {
   makeSlotNode,
   STARTER_EDGES,
   STARTER_NODES,
+  type DragPayload,
   type MapEdge,
   type SlotNode,
+  type SwapEntry,
 } from "./types";
+import { useUndoRedo, type MapSnapshot } from "./useUndoRedo";
 
 // Defined outside the component so React Flow doesn't see a "new" object every render.
 const nodeTypes = { slot: SlotNodeView } satisfies NodeTypes;
@@ -45,50 +53,171 @@ const defaultEdgeOptions: DefaultEdgeOptions = {
 
 // Node size, used to center a dropped node on the cursor.
 const NODE_HALF_WIDTH = 100;
-const NODE_HALF_HEIGHT = 35;
-
-function isCategoryId(value: string): value is CategoryId {
-  return value in CATEGORY_BY_ID;
-}
+const NODE_HALF_HEIGHT = 50;
 
 /** A node can't connect to itself. */
 const isValidConnection: IsValidConnection<MapEdge> = (c) => c.source !== c.target;
 
+/** Parse and validate what was dropped. Anything not from our parts bin is ignored. */
+function readPayload(event: DragEvent): DragPayload | null {
+  try {
+    const parsed = JSON.parse(event.dataTransfer.getData(DND_MIME)) as DragPayload;
+    const option = OPTION_BY_ID[parsed.optionId];
+    return option && option.category === parsed.category ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Which canvas node (if any) is under this screen point? React Flow tags nodes with data-id. */
+function nodeIdAt(x: number, y: number): string | null {
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>(".react-flow__node");
+  return el?.dataset.id ?? null;
+}
+
 function BuilderCanvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState<SlotNode>(STARTER_NODES);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MapEdge>(STARTER_EDGES);
-  const { screenToFlowPosition } = useReactFlow<SlotNode, MapEdge>();
+  const [swaps, setSwaps] = useState<SwapEntry[]>([]);
+  const [dragging, setDragging] = useState<DragPayload | null>(null);
+  const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
+  const { screenToFlowPosition, deleteElements } = useReactFlow<SlotNode, MapEdge>();
+  const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
   const clickAdds = useRef(0);
+  const swapIds = useRef(0);
 
-  const onConnect: OnConnect = useCallback(
-    (connection: Connection) => setEdges((eds) => addEdge(connection, eds)),
-    [setEdges],
+  // ── Undo / redo ──────────────────────────────────────────────
+  const current = useMemo<MapSnapshot>(() => ({ nodes, edges, swaps }), [nodes, edges, swaps]);
+  const restore = useCallback(
+    (s: MapSnapshot) => {
+      setNodes(s.nodes);
+      setEdges(s.edges);
+      setSwaps(s.swaps);
+    },
+    [setNodes, setEdges],
+  );
+  const { takeSnapshot, undo, redo, canUndo, canRedo } = useUndoRedo(current, restore);
+
+  // Latest nodes for event handlers, without re-creating them on every drag frame.
+  const nodesRef = useRef(nodes);
+  useLayoutEffect(() => {
+    nodesRef.current = nodes;
+  }, [nodes]);
+
+  // ── Swapping: the core interaction ───────────────────────────
+  const swapOption = useCallback(
+    (nodeId: string, optionId: string) => {
+      const node = nodesRef.current.find((n) => n.id === nodeId);
+      const to = OPTION_BY_ID[optionId];
+      if (!node || !to || to.category !== node.data.category) return;
+      if (node.data.optionId === optionId) return; // nothing changes
+      const from = node.data.optionId ? OPTION_BY_ID[node.data.optionId] : undefined;
+      const now = Date.now();
+
+      takeSnapshot();
+      setNodes((nds) =>
+        nds.map((n) =>
+          n.id === nodeId ? { ...n, data: { ...n.data, optionId, lastSwapAt: now } } : n,
+        ),
+      );
+      setSwaps((s) => [
+        ...s,
+        {
+          id: ++swapIds.current,
+          nodeId,
+          category: node.data.category,
+          from: node.data.optionId,
+          to: optionId,
+          at: now,
+        },
+      ]);
+      toast(
+        from
+          ? { title: `${from.name} → ${to.name}`, description: describeSwap(from, to) }
+          : {
+              title: `${CATEGORY_BY_ID[node.data.category].label}: ${to.name}`,
+              description: to.summary,
+            },
+      );
+    },
+    [takeSnapshot, setNodes, toast],
   );
 
-  // Allow dropping: browsers refuse drops unless dragover calls preventDefault.
+  const addNode = useCallback(
+    (category: CategoryId, position: { x: number; y: number }, optionId: string | null) => {
+      takeSnapshot();
+      setNodes((nds) => [...nds, makeSlotNode(category, position, optionId)]);
+    },
+    [takeSnapshot, setNodes],
+  );
+
+  // ── Canvas events ────────────────────────────────────────────
+  const onConnect = useCallback(
+    (connection: Connection) => {
+      takeSnapshot();
+      setEdges((eds) => addEdge(connection, eds));
+    },
+    [takeSnapshot, setEdges],
+  );
+
+  // Runs before any delete (keyboard or button), so the delete can be undone.
+  const onBeforeDelete: OnBeforeDelete<SlotNode, MapEdge> = useCallback(async () => {
+    takeSnapshot();
+    return true;
+  }, [takeSnapshot]);
+
+  // ── Drag and drop from the parts bin ─────────────────────────
+  const endDrag = useCallback(() => {
+    setDragging(null);
+    setHoverNodeId(null);
+  }, []);
+
   const onDragOver = useCallback((event: DragEvent) => {
     if (!event.dataTransfer.types.includes(DND_MIME)) return;
-    event.preventDefault();
+    event.preventDefault(); // browsers refuse drops unless dragover calls this
     event.dataTransfer.dropEffect = "copy";
+    const id = nodeIdAt(event.clientX, event.clientY);
+    setHoverNodeId((prev) => (prev === id ? prev : id));
   }, []);
 
   const onDrop = useCallback(
     (event: DragEvent) => {
-      const category = event.dataTransfer.getData(DND_MIME);
-      if (!isCategoryId(category)) return; // not one of our parts
+      const payload = readPayload(event);
+      endDrag();
+      if (!payload) return;
       event.preventDefault();
-      // Convert screen pixels to canvas coordinates (accounts for pan and zoom).
+
+      // Dropped onto a block of the same category? Swap it instead of adding a node.
+      const targetId = nodeIdAt(event.clientX, event.clientY);
+      const target = targetId ? nodesRef.current.find((n) => n.id === targetId) : undefined;
+      if (target && target.data.category === payload.category) {
+        swapOption(target.id, payload.optionId);
+        return;
+      }
+
+      // Otherwise add a new block where it was dropped (screen pixels -> canvas coordinates).
       const point = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-      const position = { x: point.x - NODE_HALF_WIDTH, y: point.y - NODE_HALF_HEIGHT };
-      setNodes((nds) => [...nds, makeSlotNode(category, position)]);
+      addNode(
+        payload.category,
+        { x: point.x - NODE_HALF_WIDTH, y: point.y - NODE_HALF_HEIGHT },
+        payload.optionId,
+      );
     },
-    [screenToFlowPosition, setNodes],
+    [endDrag, swapOption, screenToFlowPosition, addNode],
   );
 
-  /** Click / keyboard add: place in the middle of the visible canvas, nudged so repeats don't stack. */
-  const addAtCenter = useCallback(
-    (category: CategoryId) => {
+  // ── Click / keyboard from the parts bin ──────────────────────
+  const selected = nodes.find((n) => n.selected);
+
+  const onPick = useCallback(
+    (payload: DragPayload) => {
+      const sel = nodesRef.current.find((n) => n.selected);
+      if (sel && sel.data.category === payload.category) {
+        swapOption(sel.id, payload.optionId);
+        return;
+      }
+      // Add in the middle of the visible canvas, nudged so repeated clicks don't stack.
       const rect = canvasRef.current?.getBoundingClientRect();
       if (!rect) return;
       const nudge = (clickAdds.current++ % 5) * 24;
@@ -96,103 +225,147 @@ function BuilderCanvas() {
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
       });
-      const position = {
-        x: point.x - NODE_HALF_WIDTH + nudge,
-        y: point.y - NODE_HALF_HEIGHT + nudge,
-      };
-      setNodes((nds) => [...nds, makeSlotNode(category, position)]);
+      addNode(
+        payload.category,
+        { x: point.x - NODE_HALF_WIDTH + nudge, y: point.y - NODE_HALF_HEIGHT + nudge },
+        payload.optionId,
+      );
     },
-    [screenToFlowPosition, setNodes],
+    [swapOption, screenToFlowPosition, addNode],
+  );
+
+  // ── Inspector actions ────────────────────────────────────────
+  const deselectAll = useCallback(() => {
+    setNodes((nds) => nds.map((n) => (n.selected ? { ...n, selected: false } : n)));
+  }, [setNodes]);
+
+  const deleteNode = useCallback(
+    (id: string) => void deleteElements({ nodes: [{ id }] }),
+    [deleteElements],
   );
 
   const resetToStarter = useCallback(() => {
+    takeSnapshot();
     setNodes(STARTER_NODES);
     setEdges(STARTER_EDGES);
-  }, [setNodes, setEdges]);
+  }, [takeSnapshot, setNodes, setEdges]);
+
+  const contextValue = useMemo<BuilderContextValue>(
+    () => ({ swapOption, dragging, hoverNodeId }),
+    [swapOption, dragging, hoverNodeId],
+  );
 
   return (
-    <div className="flex flex-1 flex-col md:flex-row">
-      <PartsBin onAdd={addAtCenter} />
+    <BuilderContext value={contextValue}>
+      <div className="flex flex-1 flex-col md:flex-row">
+        <PartsBin
+          onPick={onPick}
+          onDragStart={setDragging}
+          onDragEnd={endDrag}
+          selectedCategory={selected?.data.category ?? null}
+        />
 
-      <div
-        ref={canvasRef}
-        className="relative min-h-[520px] flex-1"
-        onDragOver={onDragOver}
-        onDrop={onDrop}
-      >
-        <div className="absolute inset-0">
-          <ReactFlow<SlotNode, MapEdge>
-            nodes={nodes}
-            edges={edges}
-            onNodesChange={onNodesChange}
-            onEdgesChange={onEdgesChange}
-            onConnect={onConnect}
-            isValidConnection={isValidConnection}
-            nodeTypes={nodeTypes}
-            defaultEdgeOptions={defaultEdgeOptions}
-            deleteKeyCode={["Backspace", "Delete"]}
-            forceColorMode="light" // React Flow would otherwise follow the OS dark mode
-            fitView
-            fitViewOptions={{ maxZoom: 1 }}
-            minZoom={0.25}
-            maxZoom={2}
-          >
-            {/* Dot grid from the stylebook: 1.4px ink dots every 22px on warm white. */}
-            <Background
-              variant={BackgroundVariant.Dots}
-              gap={22}
-              size={1.4}
-              color="#1b1b1b"
-              bgColor="#fff8ef"
-            />
-            <Controls showInteractive={false} position="bottom-left" />
-            <MiniMap<SlotNode>
-              position="bottom-right"
-              className="max-md:hidden"
-              pannable
-              zoomable
-              ariaLabel="Overview map of the canvas"
-              bgColor="#ffffff"
-              maskColor="rgba(27, 27, 27, 0.12)"
-              nodeColor={(node) => categoryStyle(node.data.category).hex}
-              nodeStrokeColor="#1b1b1b"
-              nodeStrokeWidth={6}
-              nodeBorderRadius={0}
-            />
-            <Panel position="top-right" className="max-md:hidden">
-              <p className="border-3 border-ink bg-surface px-3 py-2 text-xs">
-                Drag from a <strong>right</strong> handle to a <strong>left</strong> handle to
-                connect. Select + <kbd className="font-bold">Delete</kbd> removes. Scroll to zoom.
-              </p>
-            </Panel>
-          </ReactFlow>
+        <div
+          ref={canvasRef}
+          className="relative min-h-[520px] flex-1"
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+        >
+          <div className="absolute inset-0">
+            <ReactFlow<SlotNode, MapEdge>
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeDragStart={takeSnapshot}
+              onBeforeDelete={onBeforeDelete}
+              isValidConnection={isValidConnection}
+              nodeTypes={nodeTypes}
+              defaultEdgeOptions={defaultEdgeOptions}
+              deleteKeyCode={["Backspace", "Delete"]}
+              forceColorMode="light" // React Flow would otherwise follow the OS dark mode
+              fitView
+              fitViewOptions={{ maxZoom: 1 }}
+              minZoom={0.25}
+              maxZoom={2}
+            >
+              {/* Dot grid from the stylebook: 1.4px ink dots every 22px on warm white. */}
+              <Background
+                variant={BackgroundVariant.Dots}
+                gap={22}
+                size={1.4}
+                color="#1b1b1b"
+                bgColor="#fff8ef"
+              />
+              <Panel position="top-left">
+                <HistoryToolbar
+                  swaps={swaps}
+                  canUndo={canUndo}
+                  canRedo={canRedo}
+                  onUndo={undo}
+                  onRedo={redo}
+                />
+              </Panel>
+              <Controls showInteractive={false} position="bottom-left" />
+              <MiniMap<SlotNode>
+                position="bottom-right"
+                className="max-md:hidden"
+                pannable
+                zoomable
+                ariaLabel="Overview map of the canvas"
+                bgColor="#ffffff"
+                maskColor="rgba(27, 27, 27, 0.12)"
+                nodeColor={(node) => categoryStyle(node.data.category).hex}
+                nodeStrokeColor="#1b1b1b"
+                nodeStrokeWidth={6}
+                nodeBorderRadius={0}
+              />
+              <Panel position="top-right" className="max-lg:hidden">
+                <p className="max-w-64 border-3 border-ink bg-surface px-3 py-2 text-xs">
+                  Drag from a <strong>right</strong> handle to a <strong>left</strong> handle to
+                  connect. Select + <kbd className="font-bold">Delete</kbd> removes. Ctrl+Z undoes.
+                </p>
+              </Panel>
+            </ReactFlow>
+          </div>
+
+          {nodes.length === 0 && (
+            // Empty state: decorations are allowed here (brief, section 3).
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
+              <Card shadow="pink" className="pointer-events-auto relative max-w-sm text-center">
+                <Triangle className="absolute -top-6 -left-6 -rotate-12" />
+                <Circle className="absolute -right-4 -bottom-4" />
+                <CardTitle className="inline-block">Empty canvas</CardTitle>
+                <p className="text-muted">
+                  Drag a part from the bin to start sketching, or begin with a basic web app.
+                </p>
+                <Squiggle className="mx-auto my-4" />
+                <Button variant="ghost" onClick={resetToStarter}>
+                  Start with Frontend → Backend → Database
+                </Button>
+              </Card>
+            </div>
+          )}
         </div>
 
-        {nodes.length === 0 && (
-          // Empty state: decorations are allowed here (brief, section 3).
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
-            <Card shadow="pink" className="pointer-events-auto relative max-w-sm text-center">
-              <Triangle className="absolute -top-6 -left-6 -rotate-12" />
-              <Circle className="absolute -right-4 -bottom-4" />
-              <CardTitle className="inline-block">Empty canvas</CardTitle>
-              <p className="text-muted">
-                Drag a part from the bin to start sketching, or begin with a basic web app.
-              </p>
-              <Squiggle className="mx-auto my-4" />
-              <Button variant="ghost" onClick={resetToStarter}>
-                Start with Frontend → Backend → Database
-              </Button>
-            </Card>
-          </div>
+        {selected && (
+          <Inspector
+            node={selected}
+            swaps={swaps}
+            onSwap={swapOption}
+            onDelete={deleteNode}
+            onClose={deselectAll}
+          />
         )}
       </div>
-    </div>
+    </BuilderContext>
   );
 }
 
 /**
  * The whole builder. ReactFlowProvider shares the canvas state, so components
- * outside <ReactFlow> (like the drop handler) can use useReactFlow().
+ * outside <ReactFlow> (parts bin, inspector, drop handler) can use useReactFlow().
  */
 export function Builder() {
   return (

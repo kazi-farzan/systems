@@ -2,20 +2,35 @@ import type { Edge, Node } from "@xyflow/react";
 import type { CategoryId } from "@/data/categories";
 
 /**
- * A "slot" on the canvas: a category (e.g. Database) and the option filling it.
- * optionId stays null until Phase 3 adds the catalog (PostgreSQL, Firestore...).
+ * A "slot" on the canvas: a category (e.g. Database) and the catalog option filling it.
  * Must be a `type`, not an `interface`: React Flow requires Record<string, unknown>.
  */
 export type SlotData = {
   category: CategoryId;
+  /** Catalog option id (e.g. "postgresql"), or null for an empty slot. */
   optionId: string | null;
+  /** Set on every swap; changing it replays the swap animation. */
+  lastSwapAt?: number;
 };
 
 export type SlotNode = Node<SlotData, "slot">;
 export type MapEdge = Edge;
 
+/** One entry in the decision trail: "Database: Firestore → PostgreSQL". */
+export type SwapEntry = {
+  id: number;
+  nodeId: string;
+  category: CategoryId;
+  from: string | null;
+  to: string;
+  at: number;
+};
+
+/** What is being dragged from the parts bin. */
+export type DragPayload = { category: CategoryId; optionId: string };
+
 /** MIME type used when dragging from the parts bin, so random drags are ignored. */
-export const DND_MIME = "application/x-systems-category";
+export const DND_MIME = "application/x-systems-option";
 
 let counter = 0;
 /** Unique-enough id for a new node (no crypto needed, works on plain http too). */
@@ -24,12 +39,16 @@ export function newNodeId(category: CategoryId): string {
   return `${category}-${Date.now().toString(36)}-${counter}`;
 }
 
-export function makeSlotNode(category: CategoryId, position: { x: number; y: number }): SlotNode {
+export function makeSlotNode(
+  category: CategoryId,
+  position: { x: number; y: number },
+  optionId: string | null = null,
+): SlotNode {
   return {
     id: newNodeId(category),
     type: "slot",
     position,
-    data: { category, optionId: null },
+    data: { category, optionId },
   };
 }
 

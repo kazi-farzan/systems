@@ -1,17 +1,28 @@
 "use client";
 
 import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
-import { memo } from "react";
+import { memo, useEffect, useRef } from "react";
 import { IconButton } from "@/components/ui/Button";
 import { CATEGORY_BY_ID, categoryStyle } from "@/data/categories";
+import { OPTION_BY_ID, optionsForCategory } from "@/data/catalog";
 import { cn } from "@/lib/cn";
+import { useBuilder } from "./BuilderContext";
 import type { SlotNode } from "./types";
 
 // Square Memphis handles. Tailwind utilities beat React Flow's `xyflow` CSS layer.
 const handleClasses = "size-3.5 rounded-none border-2 border-ink bg-surface";
 
+// A quick sideways shake with a small "pop". No rotation: canvas nodes are never rotated.
+const SWAP_KEYFRAMES: Keyframe[] = [
+  { transform: "translateX(0) scale(1)" },
+  { transform: "translateX(-6px) scale(1.05)" },
+  { transform: "translateX(6px) scale(1.05)" },
+  { transform: "translateX(-3px) scale(1.02)" },
+  { transform: "translateX(0) scale(1)" },
+];
+
 /**
- * One slot on the canvas. A Memphis card colored by category. Never rotated (brief rule).
+ * One slot on the canvas: a Memphis card colored by category, holding one catalog option.
  * `memo` = only re-render when this node's props change, not on every canvas move.
  */
 export const SlotNodeView = memo(function SlotNodeView({
@@ -20,23 +31,67 @@ export const SlotNodeView = memo(function SlotNodeView({
   selected,
 }: NodeProps<SlotNode>) {
   const { deleteElements } = useReactFlow();
+  const { swapOption, dragging, hoverNodeId } = useBuilder();
   const category = CATEGORY_BY_ID[data.category];
   const style = categoryStyle(data.category);
+  const option = data.optionId ? OPTION_BY_ID[data.optionId] : undefined;
+
+  // Drop-target highlighting while dragging a matching option from the parts bin.
+  const isValidTarget = dragging?.category === data.category;
+  const isHoverTarget = isValidTarget && hoverNodeId === id;
+
+  // Play the swap animation when lastSwapAt changes (not on first render).
+  const cardRef = useRef<HTMLDivElement>(null);
+  const seenSwapAt = useRef(data.lastSwapAt);
+  useEffect(() => {
+    if (data.lastSwapAt === seenSwapAt.current) return;
+    seenSwapAt.current = data.lastSwapAt;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    cardRef.current?.animate(SWAP_KEYFRAMES, { duration: 450, easing: "ease-in-out" });
+  }, [data.lastSwapAt]);
 
   return (
     <div
+      ref={cardRef}
       className={cn(
         "relative w-[200px] border-3 border-ink p-3",
         style.fill,
         style.text,
         style.shadow,
         selected && "outline-3 outline-offset-4 outline-ink outline-dashed",
+        isValidTarget && !isHoverTarget && "outline-3 outline-offset-4 outline-accent",
+        isHoverTarget && "outline-[6px] outline-offset-4 outline-accent",
       )}
     >
       <Handle type="target" position={Position.Left} className={handleClasses} />
 
       <p className="text-xs font-bold tracking-wide uppercase">{category.label}</p>
-      <p className="mt-1 text-card-title">{data.optionId ?? "Not chosen yet"}</p>
+      <p className="mt-1 text-card-title">{option?.name ?? "Not chosen yet"}</p>
+
+      {/* Swap without dragging. nodrag: interacting must not drag the node. */}
+      <select
+        aria-label={`Choose ${category.label} option`}
+        className="nodrag mt-2 w-full cursor-pointer border-2 border-ink bg-surface px-1 py-0.5 text-xs text-ink"
+        value={data.optionId ?? ""}
+        onChange={(e) => swapOption(id, e.target.value)}
+      >
+        {data.optionId === null && (
+          <option value="" disabled>
+            Choose…
+          </option>
+        )}
+        {optionsForCategory(data.category).map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </select>
+
+      {isValidTarget && (
+        <p className="mt-2 border-2 border-ink bg-surface px-1 text-center text-xs font-bold text-ink">
+          {isHoverTarget ? "Release to swap" : "Drop here to swap"}
+        </p>
+      )}
 
       {selected && (
         <IconButton
