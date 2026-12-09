@@ -2,11 +2,14 @@
 
 import { Handle, Position, useReactFlow, type NodeProps } from "@xyflow/react";
 import { memo, useEffect, useRef } from "react";
+import { Badge } from "@/components/ui/Badge";
 import { IconButton } from "@/components/ui/Button";
+import { worstSeverity } from "@/lib/rules-engine";
 import { CATEGORY_BY_ID, categoryStyle } from "@/data/categories";
 import { OPTION_BY_ID, optionsForCategory } from "@/data/catalog";
 import { cn } from "@/lib/cn";
 import { useBuilder } from "./BuilderContext";
+import { SEVERITY_META } from "./Findings";
 import type { SlotNode } from "./types";
 
 // Square Memphis handles. Tailwind utilities beat React Flow's `xyflow` CSS layer.
@@ -31,7 +34,9 @@ export const SlotNodeView = memo(function SlotNodeView({
   selected,
 }: NodeProps<SlotNode>) {
   const { deleteElements } = useReactFlow();
-  const { swapOption, dragging, hoverNodeId } = useBuilder();
+  const { swapOption, dragging, hoverNodeId, findingsByNode } = useBuilder();
+  const findings = findingsByNode[id] ?? [];
+  const worst = worstSeverity(findings);
   const category = CATEGORY_BY_ID[data.category];
   const style = categoryStyle(data.category);
   const option = data.optionId ? OPTION_BY_ID[data.optionId] : undefined;
@@ -64,6 +69,22 @@ export const SlotNodeView = memo(function SlotNodeView({
       )}
     >
       <Handle type="target" position={Position.Left} className={handleClasses} />
+
+      {worst && (
+        // Warning badge: count + worst severity (icon and color). Badges may tilt; cards don't.
+        <Badge
+          color={SEVERITY_META[worst].badge}
+          tilt="left"
+          className="absolute -top-3.5 -left-3"
+          title={findings.map((f) => f.title).join("\n")}
+        >
+          <span aria-hidden="true">{SEVERITY_META[worst].icon}</span> {findings.length}
+          <span className="sr-only">
+            {" "}
+            {findings.length === 1 ? "finding" : "findings"}, worst: {SEVERITY_META[worst].label}
+          </span>
+        </Badge>
+      )}
 
       <p className="text-xs font-bold tracking-wide uppercase">{category.label}</p>
       <p className="mt-1 text-card-title">{option?.name ?? "Not chosen yet"}</p>

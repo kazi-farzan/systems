@@ -124,8 +124,27 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   "auto-scaling": "auto-scaling",
 };
 
-/** Rough monthly cost at three scales. Filled in during Phase 4 from current pricing pages. */
-export type CostRange = { small: string; medium: string; large: string };
+/** [min, max] in USD per month. */
+export type MoneyRange = readonly [min: number, max: number];
+
+/**
+ * Rough monthly cost at three scales (see COST_SCALES). Researched from official pricing
+ * pages on COST_LAST_CHECKED. These are estimates for conversations, not quotes.
+ */
+export type CostEstimate = {
+  small: MoneyRange;
+  medium: MoneyRange;
+  large: MoneyRange;
+  /** What the numbers are based on, in plain language. */
+  note: string;
+  /** Fees charged per sale (payments), on top of the monthly figure. */
+  perTransaction?: string;
+  sourceUrl: string;
+  /** yes = all figures read from the pricing page; partly / no = some are rough or unverified. */
+  verified: "yes" | "partly" | "no";
+  /** Options billed on one shared plan (e.g. Supabase DB + Auth): totals count the group once. */
+  billingGroup?: string;
+};
 
 export type CatalogOption = {
   id: string;
@@ -137,12 +156,12 @@ export type CatalogOption = {
   cons: string[];
   goodFor: string[];
   capabilities: Capability[];
-  /** TODO(Phase 4): research current pricing pages, then make this required. */
-  cost?: CostRange;
+  cost: CostEstimate;
   learnMoreUrl: string;
 };
 
-export const CATALOG: CatalogOption[] = [
+// Options are written without costs; costs live in COSTS below (same file) and are merged in.
+const OPTIONS: Omit<CatalogOption, "cost">[] = [
   // ───────────── FRONTEND ─────────────
   {
     id: "nextjs",
@@ -683,8 +702,8 @@ export const CATALOG: CatalogOption[] = [
       "Works with Firebase Auth",
     ],
     cons: [
+      "Needs the pay-as-you-go Blaze plan (since Feb 2026); a free quota still applies",
       "Less flexible outside Firebase",
-      "Charges for downloads",
       "Ties files to Google's platform",
     ],
     goodFor: ["Firebase mobile apps", "Profile photos and user uploads"],
@@ -807,9 +826,9 @@ export const CATALOG: CatalogOption[] = [
       "Built-in cron jobs and serverless functions",
     ],
     cons: [
-      "Functions have time limits: no long-running jobs",
+      "Functions have time limits (5 minutes on the free Hobby plan)",
+      "Free Hobby cron jobs run at most once a day",
       "Costs can jump with heavy traffic",
-      "The free Hobby plan is for non-commercial use",
     ],
     goodFor: ["Next.js apps", "Marketing sites", "MVPs"],
     capabilities: [
@@ -875,6 +894,356 @@ export const CATALOG: CatalogOption[] = [
     learnMoreUrl: "https://www.hostinger.com/vps-hosting",
   },
 ];
+
+// ═════════════════════════════════════════════════════════════════════════════
+// COSTS: rough monthly estimates. Researched from official pricing pages.
+// Update COST_LAST_CHECKED whenever these are re-checked.
+// ═════════════════════════════════════════════════════════════════════════════
+
+export const COST_LAST_CHECKED = "2026-12-10";
+
+export const COST_SCALES = {
+  small: "Small: MVP or side project, up to ~1,000 monthly users",
+  medium: "Medium: growing business, ~10,000 monthly users",
+  large: "Large: established product, ~100,000 monthly users",
+} as const;
+
+export type CostScale = keyof typeof COST_SCALES;
+
+const FREE: MoneyRange = [0, 0];
+const OSS_NOTE = "Free and open source. Server costs are counted under Hosting.";
+
+const COSTS: Record<string, CostEstimate> = {
+  // Frontend
+  nextjs: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: OSS_NOTE,
+    sourceUrl: "https://nextjs.org",
+    verified: "yes",
+  },
+  "react-vite": {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: OSS_NOTE,
+    sourceUrl: "https://vite.dev",
+    verified: "yes",
+  },
+  wordpress: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: "The software is free. Premium themes and plugins are optional extras. Hosting is counted under Hosting.",
+    sourceUrl: "https://wordpress.org",
+    verified: "yes",
+  },
+  flutter: {
+    small: [8, 8],
+    medium: [8, 8],
+    large: [8, 8],
+    note: "Framework is free. Store fees: Apple Developer Program $99/year (~$8/mo), Google Play $25 one-time.",
+    sourceUrl: "https://developer.apple.com/support/enrollment/",
+    verified: "yes",
+  },
+  "react-native": {
+    small: [8, 8],
+    medium: [8, 8],
+    large: [8, 8],
+    note: "Framework is free. Store fees: Apple Developer Program $99/year (~$8/mo), Google Play $25 one-time.",
+    sourceUrl: "https://developer.apple.com/support/enrollment/",
+    verified: "yes",
+  },
+
+  // Backend
+  "nextjs-api": {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: "Part of Next.js. Runs on your hosting, so its cost is counted under Hosting.",
+    sourceUrl: "https://nextjs.org",
+    verified: "yes",
+  },
+  express: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: OSS_NOTE,
+    sourceUrl: "https://expressjs.com",
+    verified: "yes",
+  },
+  fastapi: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: OSS_NOTE,
+    sourceUrl: "https://fastapi.tiangolo.com",
+    verified: "yes",
+  },
+  laravel: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: OSS_NOTE,
+    sourceUrl: "https://laravel.com",
+    verified: "yes",
+  },
+  "firebase-functions": {
+    small: FREE,
+    medium: [0, 5],
+    large: [5, 50],
+    note: "Blaze plan required. First 2M invocations/month free, then $0.40 per million, plus compute time.",
+    sourceUrl: "https://firebase.google.com/pricing",
+    verified: "partly",
+  },
+
+  // Database
+  postgresql: {
+    small: [0, 15],
+    medium: [15, 60],
+    large: [60, 300],
+    note: "$0 extra on a server you already run; managed hosting starts around $15/mo (DigitalOcean: $15.15 for 1 GB RAM).",
+    sourceUrl: "https://www.digitalocean.com/pricing/managed-databases",
+    verified: "partly",
+  },
+  neon: {
+    small: FREE,
+    medium: [15, 35],
+    large: [100, 700],
+    note: "Free plan: 100 compute-hours and 1 GB per project, sleeps when idle. Launch is pay-as-you-go ($0.106 per compute-hour); Neon's own examples: ~$15/mo light, ~$353–$701/mo heavy.",
+    sourceUrl: "https://neon.com/pricing",
+    verified: "yes",
+  },
+  mysql: {
+    small: [0, 15],
+    medium: [15, 60],
+    large: [60, 300],
+    note: "$0 extra on a server you already run; managed MySQL starts around $15/mo (DigitalOcean: $15.15 for 1 GB RAM).",
+    sourceUrl: "https://www.digitalocean.com/pricing/managed-databases",
+    verified: "partly",
+  },
+  mariadb: {
+    small: [0, 15],
+    medium: [15, 60],
+    large: [60, 300],
+    note: "Usually self-hosted on a VPS ($0 extra). Managed MySQL-compatible hosting starts around $15/mo.",
+    sourceUrl: "https://mariadb.org",
+    verified: "partly",
+  },
+  mongodb: {
+    small: FREE,
+    medium: [8, 30],
+    large: [57, 200],
+    note: "Atlas free cluster: 512 MB. Flex: $8–$30/mo. Dedicated M10 from $56.94/mo.",
+    sourceUrl: "https://www.mongodb.com/pricing",
+    verified: "yes",
+  },
+  firestore: {
+    small: FREE,
+    medium: [0, 25],
+    large: [25, 300],
+    note: "Free daily quota: 50K reads, 20K writes, 1 GB stored. Beyond that it's per operation; paid rates were not readable on the pricing page.",
+    sourceUrl: "https://firebase.google.com/pricing",
+    verified: "partly",
+  },
+  supabase: {
+    small: FREE,
+    medium: [25, 40],
+    large: [85, 600],
+    note: "Free: 500 MB database, 50K users, pauses after 1 week inactive. Pro from $25/mo (+$10–$110 for bigger compute). Team $599/mo.",
+    sourceUrl: "https://supabase.com/pricing",
+    verified: "yes",
+    billingGroup: "supabase",
+  },
+
+  // Auth
+  clerk: {
+    small: FREE,
+    medium: FREE,
+    large: [25, 1025],
+    note: "Free up to 50,000 monthly retained users. Pro $25/mo, then $0.02 per retained user above 50,000.",
+    sourceUrl: "https://clerk.com/pricing",
+    verified: "yes",
+  },
+  authjs: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: "Free and open source; users live in your own database. The Better Auth team now maintains it and recommends Better Auth for new projects.",
+    sourceUrl: "https://authjs.dev",
+    verified: "yes",
+  },
+  "supabase-auth": {
+    small: FREE,
+    medium: FREE,
+    large: [25, 25],
+    note: "Free: 50,000 monthly users. Pro ($25/mo) includes 100,000, then $0.00325 each. Shares the Supabase plan with the database.",
+    sourceUrl: "https://supabase.com/pricing",
+    verified: "yes",
+    billingGroup: "supabase",
+  },
+  "firebase-auth": {
+    small: FREE,
+    medium: FREE,
+    large: [0, 300],
+    note: "Free up to 50,000 monthly users; above that Google Cloud pricing applies (not verified). Phone login SMS is billed per message.",
+    sourceUrl: "https://firebase.google.com/pricing",
+    verified: "partly",
+  },
+
+  // Payments: no monthly fee, they take a cut of each sale.
+  stripe: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    perTransaction:
+      "India: 2% for Indian cards, 3% for international cards. US rates: see Stripe's US pricing page.",
+    note: "No monthly or setup fee; Stripe charges per successful payment.",
+    sourceUrl: "https://stripe.com/in/pricing",
+    verified: "partly",
+  },
+  razorpay: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    perTransaction:
+      "2% per domestic payment (+18% GST on the fee); up to 3% for international cards.",
+    note: "No setup or annual fee; Razorpay charges per successful payment.",
+    sourceUrl: "https://razorpay.com/pricing/",
+    verified: "yes",
+  },
+  paypal: {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    perTransaction:
+      "US: 3.49% + $0.49 per PayPal Checkout payment; +1.5% for international payments.",
+    note: "No monthly fee; PayPal charges per payment.",
+    sourceUrl: "https://www.paypal.com/us/business/paypal-business-fees",
+    verified: "yes",
+  },
+
+  // Storage
+  s3: {
+    small: [0, 3],
+    medium: [5, 30],
+    large: [50, 300],
+    note: "Pay per GB stored and per GB downloaded (first 100 GB/month of downloads free). Exact rates were not readable on the pricing page: check the AWS calculator.",
+    sourceUrl: "https://aws.amazon.com/s3/pricing/",
+    verified: "no",
+  },
+  r2: {
+    small: FREE,
+    medium: [1, 5],
+    large: [10, 40],
+    note: "Free: 10 GB stored. Then $0.015/GB-month ($0.0185 for new accounts from Jan 2027). Downloads are always free.",
+    sourceUrl: "https://developers.cloudflare.com/r2/pricing/",
+    verified: "yes",
+  },
+  "firebase-storage": {
+    small: [0, 1],
+    medium: [1, 15],
+    large: [15, 150],
+    note: "Blaze plan required since Feb 3, 2026. Free: 5 GB stored and 100 GB downloaded per month; beyond that pay per GB.",
+    sourceUrl: "https://firebase.google.com/pricing",
+    verified: "partly",
+  },
+
+  // Email
+  resend: {
+    small: FREE,
+    medium: [20, 20],
+    large: [35, 90],
+    note: "Free: 3,000 emails/month (100/day). Pro $20/mo for 50,000, $35/mo for 100,000. Scale from $90/mo.",
+    sourceUrl: "https://resend.com/pricing",
+    verified: "yes",
+  },
+  sendgrid: {
+    small: [0, 20],
+    medium: [20, 35],
+    large: [35, 100],
+    note: "Not verified: SendGrid's pricing page could not be read. Check current plans before quoting.",
+    sourceUrl: "https://sendgrid.com",
+    verified: "no",
+  },
+
+  // Cache / queues
+  "upstash-redis": {
+    small: FREE,
+    medium: [0, 10],
+    large: [10, 100],
+    note: "Free: 500K commands/month, 250 MB. Pay-as-you-go $0.20 per 100K commands; fixed plans from $10/mo.",
+    sourceUrl: "https://upstash.com/pricing/redis",
+    verified: "yes",
+  },
+
+  // Analytics
+  posthog: {
+    small: FREE,
+    medium: [0, 50],
+    large: [50, 500],
+    note: "Free every month: 1M events, 5,000 session replays, 1M feature-flag requests. Then pay per use (e.g. $0.00005 per event).",
+    sourceUrl: "https://posthog.com/pricing",
+    verified: "yes",
+  },
+  "google-analytics": {
+    small: FREE,
+    medium: FREE,
+    large: FREE,
+    note: "GA4 standard is free. The enterprise version (GA4 360) is priced through sales.",
+    sourceUrl: "https://marketingplatform.google.com/about/analytics/",
+    verified: "yes",
+  },
+
+  // Hosting
+  vercel: {
+    small: FREE,
+    medium: [20, 20],
+    large: [20, 150],
+    note: "Hobby is free (cron once a day, 5-minute functions). Pro is $20/mo per developer and includes $20 of usage; extra traffic is pay-as-you-go. Check Vercel's terms for commercial use on Hobby.",
+    sourceUrl: "https://vercel.com/pricing",
+    verified: "yes",
+  },
+  aws: {
+    small: [5, 12],
+    medium: [12, 80],
+    large: [80, 500],
+    note: "Lightsail servers: $5/mo (0.5 GB) or $12/mo (2 GB). Larger setups vary a lot; these ranges are rough.",
+    sourceUrl: "https://aws.amazon.com/lightsail/pricing/",
+    verified: "partly",
+  },
+  digitalocean: {
+    small: [4, 12],
+    medium: [24, 60],
+    large: [60, 300],
+    note: "Droplets from $4/mo (512 MB); 4 GB Droplet $24/mo. App Platform containers from $5/mo.",
+    sourceUrl: "https://www.digitalocean.com/pricing/droplets",
+    verified: "partly",
+  },
+  "hostinger-vps": {
+    small: [6, 12],
+    medium: [9, 15],
+    large: [13, 50],
+    note: "KVM 1 (4 GB): $6.49/mo intro, renews $11.99. KVM 2 (8 GB): $8.79 → $14.99. KVM 8: $25.99 → $49.99. Paid upfront.",
+    sourceUrl: "https://www.hostinger.com/vps-hosting",
+    verified: "yes",
+  },
+};
+
+/** The catalog with costs merged in. Fails loudly at build time if an option has no cost. */
+export const CATALOG: CatalogOption[] = OPTIONS.map((option) => {
+  const cost = COSTS[option.id];
+  if (!cost) throw new Error(`catalog.ts: no cost estimate for "${option.id}"`);
+  return { ...option, cost };
+});
+
+/** "$0", "$20/mo", "$15–$35/mo" */
+export function formatRange([min, max]: MoneyRange): string {
+  const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+  if (max === 0) return "$0";
+  return min === max ? `${fmt(min)}/mo` : `${fmt(min)}–${fmt(max)}/mo`;
+}
 
 export const OPTION_BY_ID: Record<string, CatalogOption> = Object.fromEntries(
   CATALOG.map((o) => [o.id, o]),

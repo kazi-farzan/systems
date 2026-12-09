@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { NeedId } from "@/data/needs";
 import type { MapEdge, SlotNode, SwapEntry } from "./types";
 
 /** Everything that undo/redo restores. */
-export type MapSnapshot = { nodes: SlotNode[]; edges: MapEdge[]; swaps: SwapEntry[] };
+export type MapSnapshot = {
+  nodes: SlotNode[];
+  edges: MapEdge[];
+  swaps: SwapEntry[];
+  needs: NeedId[];
+};
 
 const LIMIT = 100; // keep the last 100 steps
 

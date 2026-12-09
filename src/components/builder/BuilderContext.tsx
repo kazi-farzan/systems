@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import type { Finding } from "@/lib/rules-engine";
 import type { DragPayload } from "./types";
 
 export type BuilderContextValue = {
@@ -10,6 +11,8 @@ export type BuilderContextValue = {
   dragging: DragPayload | null;
   /** Node currently under the cursor during a drag. */
   hoverNodeId: string | null;
+  /** Rule findings per block id, for the warning badges. */
+  findingsByNode: Record<string, Finding[]>;
 };
 
 export const BuilderContext = createContext<BuilderContextValue | null>(null);

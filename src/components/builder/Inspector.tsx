@@ -12,11 +12,20 @@ import {
   optionsForCategory,
   type CatalogOption,
 } from "@/data/catalog";
+import { worstSeverity, type Finding } from "@/lib/rules-engine";
+import { BlockCost, MapCost } from "./CostSummary";
+import { FindingsList, SEVERITY_META } from "./Findings";
 import type { SlotNode, SwapEntry } from "./types";
 
 type InspectorProps = {
   node: SlotNode;
   swaps: SwapEntry[];
+  /** Findings about this block. */
+  findings: Finding[];
+  /** Findings about the whole map (no specific block). */
+  mapFindings: Finding[];
+  /** All chosen options on the map, for the cost totals. */
+  mapOptions: CatalogOption[];
   onSwap: (nodeId: string, optionId: string) => void;
   onDelete: (nodeId: string) => void;
   onClose: () => void;
@@ -152,7 +161,17 @@ function ChooseOptionTab({
 }
 
 /** Right panel: shown while a block is selected. */
-export function Inspector({ node, swaps, onSwap, onDelete, onClose }: InspectorProps) {
+export function Inspector({
+  node,
+  swaps,
+  findings,
+  mapFindings,
+  mapOptions,
+  onSwap,
+  onDelete,
+  onClose,
+}: InspectorProps) {
+  const worst = worstSeverity(findings);
   const category = CATEGORY_BY_ID[node.data.category];
   const option = node.data.optionId ? OPTION_BY_ID[node.data.optionId] : undefined;
   const trail = trailFor(node.id, swaps);
@@ -214,7 +233,49 @@ export function Inspector({ node, swaps, onSwap, onDelete, onClose }: InspectorP
               <ChooseOptionTab node={node} onSwap={onSwap} />
             ),
           },
-          // Warnings and Cost tabs arrive in Phase 4, Starter files in Phase 6.
+          {
+            id: "warnings",
+            label: "Warnings",
+            badge: worst ? (
+              <Badge color={SEVERITY_META[worst].badge} tilt="right">
+                {findings.length}
+                <span className="sr-only"> findings</span>
+              </Badge>
+            ) : undefined,
+            content: (
+              <div className="flex flex-col gap-4">
+                <FindingsList findings={findings} emptyText="No warnings for this block." />
+                {mapFindings.length > 0 && (
+                  <section aria-labelledby="map-findings">
+                    <h4 id="map-findings" className="mb-2 font-bold">
+                      Whole map
+                    </h4>
+                    <FindingsList findings={mapFindings} />
+                  </section>
+                )}
+              </div>
+            ),
+          },
+          {
+            id: "cost",
+            label: "Cost",
+            content: (
+              <div className="flex flex-col gap-5">
+                {option ? (
+                  <BlockCost option={option} />
+                ) : (
+                  <p className="text-muted">Choose an option to see its cost.</p>
+                )}
+                <section aria-labelledby="map-cost">
+                  <h4 id="map-cost" className="mb-2 font-bold">
+                    Whole map total
+                  </h4>
+                  <MapCost options={mapOptions} />
+                </section>
+              </div>
+            ),
+          },
+          // The Starter files tab arrives in Phase 6.
         ]}
       />
 

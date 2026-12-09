@@ -25,10 +25,13 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Circle, Squiggle, Triangle } from "@/components/ui/Decorations";
 import { useToast } from "@/components/ui/Toast";
 import { CATEGORY_BY_ID, categoryStyle, type CategoryId } from "@/data/categories";
-import { OPTION_BY_ID, describeSwap } from "@/data/catalog";
+import { OPTION_BY_ID, describeSwap, type CatalogOption } from "@/data/catalog";
+import type { NeedId } from "@/data/needs";
+import { RULES } from "@/data/rules";
+import { buildFacts, evaluate, findingsByNode } from "@/lib/rules-engine";
 import { BuilderContext, type BuilderContextValue } from "./BuilderContext";
-import { HistoryToolbar } from "./HistoryToolbar";
 import { Inspector } from "./Inspector";
+import { MapToolbar } from "./MapToolbar";
 import { PartsBin } from "./PartsBin";
 import { SlotNodeView } from "./SlotNodeView";
 import {
@@ -79,25 +82,63 @@ function BuilderCanvas() {
   const [nodes, setNodes, onNodesChange] = useNodesState<SlotNode>(STARTER_NODES);
   const [edges, setEdges, onEdgesChange] = useEdgesState<MapEdge>(STARTER_EDGES);
   const [swaps, setSwaps] = useState<SwapEntry[]>([]);
+  const [needs, setNeeds] = useState<NeedId[]>([]);
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
-  const { screenToFlowPosition, deleteElements } = useReactFlow<SlotNode, MapEdge>();
+  const { screenToFlowPosition, deleteElements, fitView } = useReactFlow<SlotNode, MapEdge>();
   const { toast } = useToast();
   const canvasRef = useRef<HTMLDivElement>(null);
   const clickAdds = useRef(0);
   const swapIds = useRef(0);
 
   // ── Undo / redo ──────────────────────────────────────────────
-  const current = useMemo<MapSnapshot>(() => ({ nodes, edges, swaps }), [nodes, edges, swaps]);
+  const current = useMemo<MapSnapshot>(
+    () => ({ nodes, edges, swaps, needs }),
+    [nodes, edges, swaps, needs],
+  );
   const restore = useCallback(
     (s: MapSnapshot) => {
       setNodes(s.nodes);
       setEdges(s.edges);
       setSwaps(s.swaps);
+      setNeeds(s.needs);
     },
     [setNodes, setEdges],
   );
   const { takeSnapshot, undo, redo, canUndo, canRedo } = useUndoRedo(current, restore);
+
+  // ── Rules ─────────────────────────────────────────────────────
+  // Rules only care about WHAT is on the map, not WHERE. This key ignores positions,
+  // so dragging a block around doesn't re-run every rule on each frame.
+  const slotsKey = JSON.stringify(
+    nodes.map((n) => ({
+      id: n.id,
+      data: { category: n.data.category, optionId: n.data.optionId },
+    })),
+  );
+  const findings = useMemo(
+    () => evaluate(RULES, buildFacts({ nodes: JSON.parse(slotsKey), edges, needs })),
+    [slotsKey, edges, needs],
+  );
+  const byNode = useMemo(() => findingsByNode(findings), [findings]);
+  const mapFindings = useMemo(() => findings.filter((f) => f.nodeIds.length === 0), [findings]);
+
+  /** Chosen options on the map, for cost totals. */
+  const mapOptions = useMemo(
+    () =>
+      (JSON.parse(slotsKey) as { data: { optionId: string | null } }[])
+        .map((n) => (n.data.optionId ? OPTION_BY_ID[n.data.optionId] : undefined))
+        .filter((o): o is CatalogOption => Boolean(o)),
+    [slotsKey],
+  );
+
+  const toggleNeed = useCallback(
+    (need: NeedId) => {
+      takeSnapshot();
+      setNeeds((ns) => (ns.includes(need) ? ns.filter((n) => n !== need) : [...ns, need]));
+    },
+    [takeSnapshot],
+  );
 
   // Latest nodes for event handlers, without re-creating them on every drag frame.
   const nodesRef = useRef(nodes);
@@ -239,6 +280,15 @@ function BuilderCanvas() {
     setNodes((nds) => nds.map((n) => (n.selected ? { ...n, selected: false } : n)));
   }, [setNodes]);
 
+  /** Select one block and bring it into view (used by "Show block" in the warnings list). */
+  const selectNode = useCallback(
+    (id: string) => {
+      setNodes((nds) => nds.map((n) => ({ ...n, selected: n.id === id })));
+      void fitView({ nodes: [{ id }], duration: 300, maxZoom: 1 });
+    },
+    [setNodes, fitView],
+  );
+
   const deleteNode = useCallback(
     (id: string) => void deleteElements({ nodes: [{ id }] }),
     [deleteElements],
@@ -251,8 +301,8 @@ function BuilderCanvas() {
   }, [takeSnapshot, setNodes, setEdges]);
 
   const contextValue = useMemo<BuilderContextValue>(
-    () => ({ swapOption, dragging, hoverNodeId }),
-    [swapOption, dragging, hoverNodeId],
+    () => ({ swapOption, dragging, hoverNodeId, findingsByNode: byNode }),
+    [swapOption, dragging, hoverNodeId, byNode],
   );
 
   return (
@@ -299,12 +349,17 @@ function BuilderCanvas() {
                 bgColor="#fff8ef"
               />
               <Panel position="top-left">
-                <HistoryToolbar
+                <MapToolbar
                   swaps={swaps}
+                  findings={findings}
+                  needs={needs}
+                  options={mapOptions}
                   canUndo={canUndo}
                   canRedo={canRedo}
                   onUndo={undo}
                   onRedo={redo}
+                  onToggleNeed={toggleNeed}
+                  onSelectNode={selectNode}
                 />
               </Panel>
               <Controls showInteractive={false} position="bottom-left" />
@@ -353,6 +408,9 @@ function BuilderCanvas() {
           <Inspector
             node={selected}
             swaps={swaps}
+            findings={byNode[selected.id] ?? []}
+            mapFindings={mapFindings}
+            mapOptions={mapOptions}
             onSwap={swapOption}
             onDelete={deleteNode}
             onClose={deselectAll}
