@@ -1,26 +1,109 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * MEMPHIS DESIGN TOKENS
+ * The single source of truth for colors, type, shadows and patterns.
+ * Every token below becomes Tailwind classes automatically, e.g.
+ *   --color-accent      -> bg-accent, text-accent, border-accent
+ *   --shadow-memphis    -> shadow-memphis
+ *   --text-card-title   -> text-card-title
+ */
+@theme {
+  /* Remove Tailwind's default palette so only Memphis colors exist. */
+  --color-*: initial;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Base */
+  --color-paper: #fff8ef; /* page background (warm white) */
+  --color-surface: #ffffff; /* cards, panels */
+  --color-ink: #1b1b1b; /* text, borders */
+  --color-muted: #444444; /* secondary text */
+  --color-white: #ffffff;
+  --color-black: #1b1b1b;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Accent: text on accent is always white (contrast 4.8:1, passes WCAG AA) */
+  --color-accent: #845ec2;
+  --color-on-accent: #ffffff;
+
+  /* Supporting. Text on these is always ink (contrast 6.5:1 or better). */
+  --color-teal: #00c2a8;
+  --color-yellow: #ffc75f;
+  --color-pink: #ff6f91;
+
+  /* Hard offset shadows, no blur */
+  --shadow-memphis: 8px 8px 0 #00c2a8;
+  --shadow-memphis-pink: 8px 8px 0 #ff6f91;
+  --shadow-memphis-purple: 8px 8px 0 #845ec2;
+  --shadow-memphis-black: 8px 8px 0 #1b1b1b;
+
+  /* Type scale (sizes stay conventional; shapes and color carry the chaos) */
+  --text-body: 14px;
+  --text-body--line-height: 1.5;
+  --text-card-title: 19px;
+  --text-card-title--line-height: 1.3;
+  --text-card-title--font-weight: 800;
+  --text-big: 40px;
+  --text-big--line-height: 1.1;
+  --text-big--font-weight: 800;
+  --text-logo: 22px;
+  --text-logo--line-height: 1;
+  --text-logo--font-weight: 800;
+
+  /* Motion (components only use these behind `motion-safe:`) */
+  --animate-toast-in: toast-in 180ms ease-out;
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Fonts reference the variable that next/font sets on <html>, so they use `inline`. */
+@theme inline {
+  --font-sans: var(--font-rubik), system-ui, sans-serif;
+}
+
+/* PATTERNS. Rule: text never sits directly on a pattern, always on a solid fill. */
+@utility bg-dots {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(var(--color-ink) 1.4px, transparent 1.6px);
+  background-size: 22px 22px;
+}
+
+@utility bg-stripes {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--color-pink) 0 6px,
+    var(--color-white) 6px 12px
+  );
+}
+
+/* Card title: 19px / 800 with a wavy pink underline */
+@utility card-title {
+  font-size: var(--text-card-title);
+  line-height: var(--text-card-title--line-height);
+  font-weight: 800;
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--color-pink);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+  padding-bottom: 8px;
+}
+
+@layer base {
+  body {
+    @apply bg-dots font-sans text-body text-ink;
+  }
+
+  /* A clear, consistent keyboard focus ring everywhere */
+  :focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 3px;
+  }
 }
