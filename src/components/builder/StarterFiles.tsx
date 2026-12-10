@@ -64,7 +64,7 @@ function CodeViewer({ file }: { file: GeneratedFile }) {
   const lines = file.content.replace(/\n$/, "").split("\n");
   return (
     <div
-      className="max-h-[60vh] overflow-auto border-3 border-ink bg-ink font-mono text-[13px] leading-relaxed text-paper"
+      className="relative max-h-[60vh] overflow-auto border-3 border-ink bg-ink font-mono text-[13px] leading-relaxed text-paper"
       // Scrollable regions must be reachable by keyboard.
       tabIndex={0}
       role="region"

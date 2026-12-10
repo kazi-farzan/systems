@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Rubik } from "next/font/google";
 import { Header } from "@/components/layout/Header";
 import { ToastProvider } from "@/components/ui/Toast";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 // Self-hosted by Next.js at build time: no request to Google from visitors' browsers.
@@ -13,12 +14,21 @@ const rubik = Rubik({
 });
 
 export const metadata: Metadata = {
+  // Lets pages use relative URLs (e.g. the share image) that become absolute links.
+  metadataBase: new URL(SITE_URL),
   title: {
     template: "%s · Systems",
     default: "Systems · Farzan Kazi",
   },
   description:
     "Sketch a client's system, swap the pieces, and see tradeoffs, costs and starter files. Plus live demo dashboards on a real Postgres database.",
+  // How links look when shared. Each page's own title and description are filled in.
+  openGraph: {
+    type: "website",
+    siteName: "Systems · Farzan Kazi",
+    locale: "en_IN",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

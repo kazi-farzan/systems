@@ -22,7 +22,7 @@ type Point = { label: string; n: number };
  */
 export function SaasCharts({ signups, active }: { signups: Point[]; active: Point[] }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card as="section" aria-labelledby="signups-title">
         <CardTitle id="signups-title">Signups per day, last 30 days</CardTitle>
         <div className="h-64" aria-hidden="true">
@@ -75,16 +75,18 @@ export function SaasCharts({ signups, active }: { signups: Point[]; active: Poin
 
 function DataTableSr({ caption, points }: { caption: string; points: Point[] }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <tbody>
-        {points.map((p) => (
-          <tr key={p.label}>
-            <th scope="row">{p.label}</th>
-            <td>{p.n}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.label}>
+              <th scope="row">{p.label}</th>
+              <td>{p.n}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

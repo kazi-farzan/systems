@@ -67,43 +67,47 @@ export function DataTable<K extends string>({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* next/form: a normal GET form that updates the URL without a full page reload. */}
-      <Form action={path} scroll={false} className="flex flex-wrap items-end gap-2">
-        {Object.entries(params)
-          .filter(([k]) => !["q", "page"].includes(k))
-          .map(([k, v]) => (
-            <input key={k} type="hidden" name={k} value={v} />
-          ))}
-        <div className="flex min-w-60 flex-1 flex-col gap-1">
-          <label htmlFor={searchId} className="font-bold">
-            Search {noun}
-          </label>
-          <input
-            id={searchId}
-            name="q"
-            type="search"
-            defaultValue={query.q}
-            maxLength={80}
-            placeholder={searchPlaceholder}
-            className={fieldClasses}
-          />
-        </div>
-        <Button type="submit" variant="ghost">
-          Search
-        </Button>
-        {query.q && (
-          <ButtonLink href={href({ q: null, page: null })} variant="secondary" scroll={false}>
-            Clear
-          </ButtonLink>
-        )}
-      </Form>
+      <div className="flex flex-col gap-3 border-3 border-ink bg-surface p-3">
+        {/* next/form: a normal GET form that updates the URL without a full page reload. */}
+        <Form action={path} scroll={false} className="flex flex-wrap items-end gap-2">
+          {Object.entries(params)
+            .filter(([k]) => !["q", "page"].includes(k))
+            .map(([k, v]) => (
+              <input key={k} type="hidden" name={k} value={v} />
+            ))}
+          <div className="flex min-w-60 flex-1 flex-col gap-1">
+            <label htmlFor={searchId} className="font-bold">
+              Search {noun}
+            </label>
+            <input
+              id={searchId}
+              name="q"
+              type="search"
+              defaultValue={query.q}
+              maxLength={80}
+              placeholder={searchPlaceholder}
+              className={fieldClasses}
+            />
+          </div>
+          <Button type="submit" variant="ghost">
+            Search
+          </Button>
+          {query.q && (
+            <ButtonLink href={href({ q: null, page: null })} variant="secondary" scroll={false}>
+              Clear
+            </ButtonLink>
+          )}
+        </Form>
 
-      <p aria-live="polite" className="text-muted">
-        {total === 0 ? `No ${noun} match` : `Showing ${first}–${last} of ${total} ${noun}`}
-        {query.q && ` for “${query.q}”`}.
-      </p>
+        <p aria-live="polite" className="text-muted">
+          {total === 0 ? `No ${noun} match` : `Showing ${first}–${last} of ${total} ${noun}`}
+          {query.q && ` for “${query.q}”`}.
+        </p>
+      </div>
 
-      <div className="overflow-x-auto border-3 border-ink bg-surface">
+      {/* relative: hidden screen-reader labels (position: absolute) in far-right cells
+          must stay inside this scroll box, or they'd stretch the whole page on phones. */}
+      <div className="relative overflow-x-auto border-3 border-ink bg-surface">
         <table className="w-full min-w-170 text-left">
           <caption className="sr-only">{caption} Column headers sort the table.</caption>
           <thead className="border-b-3 border-ink bg-paper">

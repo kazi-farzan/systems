@@ -71,7 +71,7 @@ function Section({
 
 export default function StyleguidePage() {
   return (
-    <Container className="grid gap-10 md:grid-cols-2">
+    <Container className="grid grid-cols-1 gap-10 md:grid-cols-2">
       <Card as="section" shadow="purple" className="md:col-span-2">
         <h1 className="text-big">Styleguide</h1>
         <p className="mt-2 max-w-2xl text-muted">
@@ -180,7 +180,7 @@ export default function StyleguidePage() {
       </Section>
 
       <Section title="Inputs" wide>
-        <form className="grid gap-5 sm:grid-cols-2">
+        <form className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <Input label="Client name" placeholder="e.g. Sunrise Dental" />
           <Input label="Email" type="email" hint="We'll only use this for booking reminders." />
           <Input label="Price (₹)" defaultValue="-50" error="Price can't be negative." />
@@ -230,7 +230,7 @@ export default function StyleguidePage() {
       </Section>
 
       <Section title="Patterns" wide>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="border-3 border-ink">
             <div className="h-24 bg-dots" />
             <p className="border-t-3 border-ink bg-surface p-2">Dot grid: page and canvas</p>

@@ -16,8 +16,8 @@ type CardProps = ComponentProps<"div"> & {
   shadow?: CardShadow;
   /** "md" = the standard 20px padding; "none" for edge-to-edge content like tables. */
   padding?: "md" | "none";
-  /** Render as a <section> or <article> when the card is a meaningful region. */
-  as?: "div" | "section" | "article";
+  /** Render as a <section>, <article> or <header> when the card is a meaningful region. */
+  as?: "div" | "section" | "article" | "header";
 };
 
 /** Square corners, 3px ink border, solid white fill, hard offset shadow. Never rotated. */

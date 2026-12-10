@@ -110,7 +110,7 @@ const STAT_LABELS = ["Open pipeline", "Win rate", "New leads, 30 days", "Convers
 
 function StatsFallback() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
       {STAT_LABELS.map((l) => (
         <StatTileSkeleton key={l} label={l} />
       ))}
@@ -124,7 +124,7 @@ async function Stats() {
   const inr = stats.pipeline.find((p) => p.currency === "INR");
   const usd = stats.pipeline.find((p) => p.currency === "USD");
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
       <StatTile
         label={STAT_LABELS[0]}
         value={formatMoney(inr?.value ?? 0, "INR")}
@@ -176,14 +176,14 @@ async function Campaigns() {
   const { campaigns } = await getCrmStats(new Date());
   if (campaigns.length === 0) return <p className="text-muted">No campaign results yet.</p>;
   return (
-    <div className="grid gap-6 xl:grid-cols-[2fr_3fr]">
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-[2fr_3fr]">
       <Card as="section" aria-labelledby="conv-title">
         <CardTitle id="conv-title" level={3}>
           Conversions per campaign
         </CardTitle>
         <CampaignChart campaigns={campaigns} />
       </Card>
-      <Card shadow="purple" className="overflow-x-auto">
+      <Card shadow="purple" className="relative overflow-x-auto">
         <table className="w-full min-w-150 text-left">
           <caption className="mb-2 card-title text-left">Campaign results</caption>
           <thead className="border-b-3 border-ink">

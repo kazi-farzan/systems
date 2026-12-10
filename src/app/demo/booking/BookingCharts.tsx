@@ -37,7 +37,7 @@ const tooltipStyle = {
 
 export function BookingCharts({ perDay, perStaff }: { perDay: PerDay[]; perStaff: PerStaff[] }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card as="section" aria-labelledby="per-day-title">
         <CardTitle id="per-day-title">Bookings per day this week</CardTitle>
         <div className="h-64" aria-hidden="true">
@@ -69,29 +69,31 @@ export function BookingCharts({ perDay, perStaff }: { perDay: PerDay[]; perStaff
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <table className="sr-only">
-          <caption>Bookings per day this week, by status</caption>
-          <thead>
-            <tr>
-              <th scope="col">Day</th>
-              {SERIES.map((s) => (
-                <th key={s.key} scope="col">
-                  {s.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {perDay.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
+        <div className="sr-only">
+          <table>
+            <caption>Bookings per day this week, by status</caption>
+            <thead>
+              <tr>
+                <th scope="col">Day</th>
                 {SERIES.map((s) => (
-                  <td key={s.key}>{d[s.key]}</td>
+                  <th key={s.key} scope="col">
+                    {s.label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {perDay.map((d) => (
+                <tr key={d.label}>
+                  <th scope="row">{d.label}</th>
+                  {SERIES.map((s) => (
+                    <td key={s.key}>{d[s.key]}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card as="section" aria-labelledby="per-staff-title" shadow="purple">
@@ -121,17 +123,19 @@ export function BookingCharts({ perDay, perStaff }: { perDay: PerDay[]; perStaff
             </ResponsiveContainer>
           </div>
         )}
-        <table className="sr-only">
-          <caption>Bookings per staff member this week, cancelled excluded</caption>
-          <tbody>
-            {perStaff.map((s) => (
-              <tr key={s.name}>
-                <th scope="row">{s.name}</th>
-                <td>{s.n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="sr-only">
+          <table>
+            <caption>Bookings per staff member this week, cancelled excluded</caption>
+            <tbody>
+              {perStaff.map((s) => (
+                <tr key={s.name}>
+                  <th scope="row">{s.name}</th>
+                  <td>{s.n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

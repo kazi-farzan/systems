@@ -95,12 +95,12 @@ export function LeadBoard({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => open(null, "new")}>+ New lead</Button>
-        <p className="text-muted">
+        <p className="border-2 border-ink bg-surface px-2 py-1 text-muted">
           Drag a card to change its stage, or use its arrows. Click a title to edit.
         </p>
       </div>
 
-      <div className="overflow-x-auto pb-2">
+      <div className="relative overflow-x-auto pb-2">
         <div className="grid min-w-250 grid-cols-5 gap-3">
           {STAGES.map((stage, i) => {
             const cards = board
@@ -235,7 +235,7 @@ function LeadForm({
         error={err("title")}
         required
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Select
           label="Client"
           name="clientId"
@@ -257,7 +257,7 @@ function LeadForm({
           ))}
         </Select>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Input
           label="Deal value"
           name="value"

@@ -17,7 +17,7 @@ const compactInr = new Intl.NumberFormat("en-IN", {
 
 export function ShopCharts({ perDay, perStatus }: { perDay: PerDay[]; perStatus: PerStatus[] }) {
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card as="section" aria-labelledby="revenue-title">
         <CardTitle id="revenue-title">Revenue per day, last 14 days (INR)</CardTitle>
         <div className="h-64" aria-hidden="true">
@@ -39,17 +39,19 @@ export function ShopCharts({ perDay, perStatus }: { perDay: PerDay[]; perStatus:
           </ResponsiveContainer>
         </div>
         <p className="mt-2 text-muted">Paid and shipped orders. USD orders are counted above.</p>
-        <table className="sr-only">
-          <caption>Revenue per day in rupees, last 14 days</caption>
-          <tbody>
-            {perDay.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td>{formatMoney(d.total, "INR")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="sr-only">
+          <table>
+            <caption>Revenue per day in rupees, last 14 days</caption>
+            <tbody>
+              {perDay.map((d) => (
+                <tr key={d.label}>
+                  <th scope="row">{d.label}</th>
+                  <td>{formatMoney(d.total, "INR")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
 
       <Card as="section" aria-labelledby="status-title" shadow="purple">
@@ -76,17 +78,19 @@ export function ShopCharts({ perDay, perStatus }: { perDay: PerDay[]; perStatus:
           </ResponsiveContainer>
         </div>
         <p className="mt-2 text-muted">An order only moves forward: pending → paid → shipped.</p>
-        <table className="sr-only">
-          <caption>Orders by status, last 30 days</caption>
-          <tbody>
-            {perStatus.map((s) => (
-              <tr key={s.status}>
-                <th scope="row">{s.status}</th>
-                <td>{s.n}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="sr-only">
+          <table>
+            <caption>Orders by status, last 30 days</caption>
+            <tbody>
+              {perStatus.map((s) => (
+                <tr key={s.status}>
+                  <th scope="row">{s.status}</th>
+                  <td>{s.n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </Card>
     </div>
   );

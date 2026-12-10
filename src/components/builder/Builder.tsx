@@ -49,6 +49,7 @@ import {
 } from "@/lib/map-file";
 import { buildFacts, evaluate, findingsByNode } from "@/lib/rules-engine";
 import { saveMap } from "@/lib/storage";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { BuilderContext, type BuilderContextValue } from "./BuilderContext";
 import { Inspector } from "./Inspector";
 import { MapToolbar } from "./MapToolbar";
@@ -110,6 +111,8 @@ function BuilderCanvas() {
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
   const { screenToFlowPosition, deleteElements, fitView } = useReactFlow<SlotNode, MapEdge>();
   const { toast } = useToast();
+  // Phones and small tablets: look, don't edit (the brief: "best on a laptop").
+  const readOnly = useMediaQuery("(max-width: 767px)");
   const canvasRef = useRef<HTMLDivElement>(null);
   const clickAdds = useRef(0);
   const swapIds = useRef(0);
@@ -423,8 +426,17 @@ function BuilderCanvas() {
   }, [applyMap, toast]);
 
   const contextValue = useMemo<BuilderContextValue>(
-    () => ({ swapOption, dragging, hoverNodeId, findingsByNode: byNode }),
-    [swapOption, dragging, hoverNodeId, byNode],
+    () => ({ swapOption, dragging, hoverNodeId, findingsByNode: byNode, readOnly }),
+    [swapOption, dragging, hoverNodeId, byNode, readOnly],
+  );
+
+  const viewOnly = useCallback(
+    () =>
+      toast({
+        title: "View only on small screens",
+        description: "Open the builder on a laptop to swap and delete blocks.",
+      }),
+    [toast],
   );
 
   return (
@@ -440,13 +452,21 @@ function BuilderCanvas() {
         onImportFile={(file) => void importFile(file)}
         onReset={resetMap}
       />
+      {readOnly && (
+        <p role="note" className="border-b-3 border-ink bg-yellow px-4 py-2">
+          <strong>Best on a laptop.</strong> On this screen the map is view only: pick a preset
+          above, drag to pan, pinch to zoom, and tap a block to read its tradeoffs.
+        </p>
+      )}
       <div className="flex flex-1 flex-col md:flex-row">
-        <PartsBin
-          onPick={onPick}
-          onDragStart={setDragging}
-          onDragEnd={endDrag}
-          selectedCategory={selected?.data.category ?? null}
-        />
+        {!readOnly && (
+          <PartsBin
+            onPick={onPick}
+            onDragStart={setDragging}
+            onDragEnd={endDrag}
+            selectedCategory={selected?.data.category ?? null}
+          />
+        )}
 
         <div
           ref={canvasRef}
@@ -466,7 +486,9 @@ function BuilderCanvas() {
               isValidConnection={isValidConnection}
               nodeTypes={nodeTypes}
               defaultEdgeOptions={defaultEdgeOptions}
-              deleteKeyCode={["Backspace", "Delete"]}
+              deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
+              nodesDraggable={!readOnly}
+              nodesConnectable={!readOnly}
               forceColorMode="light" // React Flow would otherwise follow the OS dark mode
               fitView
               fitViewOptions={{ maxZoom: 1 }}
@@ -545,8 +567,8 @@ function BuilderCanvas() {
             mapFindings={mapFindings}
             mapOptions={mapOptions}
             presetId={presetId}
-            onSwap={swapOption}
-            onDelete={deleteNode}
+            onSwap={readOnly ? viewOnly : swapOption}
+            onDelete={readOnly ? viewOnly : deleteNode}
             onClose={deselectAll}
           />
         )}

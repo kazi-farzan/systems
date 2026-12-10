@@ -13,6 +13,8 @@ export type BuilderContextValue = {
   hoverNodeId: string | null;
   /** Rule findings per block id, for the warning badges. */
   findingsByNode: Record<string, Finding[]>;
+  /** View only (small screens, the About page): no swap dropdown, no delete button. */
+  readOnly?: boolean;
 };
 
 export const BuilderContext = createContext<BuilderContextValue | null>(null);

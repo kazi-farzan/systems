@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Container } from "@/components/layout/Container";
-import { DemoHeader, HowItWorks, SqlBlock } from "@/components/demo/DemoChrome";
+import { DemoHeader, HowItWorks, SECTION_HEADING, SqlBlock } from "@/components/demo/DemoChrome";
 import { StatTile, StatTileSkeleton } from "@/components/demo/StatTile";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { PRESET_BY_ID } from "@/data/presets";
@@ -40,7 +40,7 @@ export default function BookingDemoPage({ searchParams }: { searchParams: Search
       </DemoHeader>
 
       <section aria-labelledby="overview-title" className="flex flex-col gap-6">
-        <h2 id="overview-title" className="self-start card-title">
+        <h2 id="overview-title" className={SECTION_HEADING}>
           This week at a glance
         </h2>
         <Suspense fallback={<StatsFallback />}>
@@ -53,7 +53,7 @@ export default function BookingDemoPage({ searchParams }: { searchParams: Search
         aria-labelledby="calendar-title"
         className="flex scroll-mt-6 flex-col gap-4"
       >
-        <h2 id="calendar-title" className="self-start card-title">
+        <h2 id="calendar-title" className={SECTION_HEADING}>
           Schedule
         </h2>
         <Suspense fallback={<p className="text-muted">Loading the schedule…</p>}>
@@ -66,7 +66,7 @@ export default function BookingDemoPage({ searchParams }: { searchParams: Search
         aria-labelledby="table-title"
         className="flex scroll-mt-6 flex-col gap-4"
       >
-        <h2 id="table-title" className="self-start card-title">
+        <h2 id="table-title" className={SECTION_HEADING}>
           All bookings
         </h2>
         <Suspense fallback={<p className="text-muted">Loading bookings…</p>}>
@@ -113,7 +113,7 @@ const STAT_LABELS = [
 
 function StatsFallback() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
       {STAT_LABELS.map((l) => (
         <StatTileSkeleton key={l} label={l} />
       ))}
@@ -129,7 +129,7 @@ async function Stats() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
           label={STAT_LABELS[0]}
           value={stats.bookingsThisWeek}

@@ -18,7 +18,7 @@ export async function TableDefinitions({ schema }: { schema: string }) {
               ({t.columns.length} columns, {t.constraints.length} rules)
             </span>
           </summary>
-          <div className="overflow-x-auto border-t-2 border-ink p-3">
+          <div className="relative overflow-x-auto border-t-2 border-ink p-3">
             <table className="w-full text-left font-mono text-[13px]">
               <caption className="sr-only">Columns of {t.name}</caption>
               <thead>

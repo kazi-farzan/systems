@@ -34,7 +34,7 @@ export const SlotNodeView = memo(function SlotNodeView({
   selected,
 }: NodeProps<SlotNode>) {
   const { deleteElements } = useReactFlow();
-  const { swapOption, dragging, hoverNodeId, findingsByNode } = useBuilder();
+  const { swapOption, dragging, hoverNodeId, findingsByNode, readOnly } = useBuilder();
   const findings = findingsByNode[id] ?? [];
   const worst = worstSeverity(findings);
   const category = CATEGORY_BY_ID[data.category];
@@ -90,23 +90,25 @@ export const SlotNodeView = memo(function SlotNodeView({
       <p className="mt-1 text-card-title">{option?.name ?? "Not chosen yet"}</p>
 
       {/* Swap without dragging. nodrag: interacting must not drag the node. */}
-      <select
-        aria-label={`Choose ${category.label} option`}
-        className="nodrag mt-2 w-full cursor-pointer border-2 border-ink bg-surface px-1 py-0.5 text-xs text-ink"
-        value={data.optionId ?? ""}
-        onChange={(e) => swapOption(id, e.target.value)}
-      >
-        {data.optionId === null && (
-          <option value="" disabled>
-            Choose…
-          </option>
-        )}
-        {optionsForCategory(data.category).map((o) => (
-          <option key={o.id} value={o.id}>
-            {o.name}
-          </option>
-        ))}
-      </select>
+      {!readOnly && (
+        <select
+          aria-label={`Choose ${category.label} option`}
+          className="nodrag mt-2 w-full cursor-pointer border-2 border-ink bg-surface px-1 py-0.5 text-xs text-ink"
+          value={data.optionId ?? ""}
+          onChange={(e) => swapOption(id, e.target.value)}
+        >
+          {data.optionId === null && (
+            <option value="" disabled>
+              Choose…
+            </option>
+          )}
+          {optionsForCategory(data.category).map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.name}
+            </option>
+          ))}
+        </select>
+      )}
 
       {isValidTarget && (
         <p className="mt-2 border-2 border-ink bg-surface px-1 text-center text-xs font-bold text-ink">
@@ -114,7 +116,7 @@ export const SlotNodeView = memo(function SlotNodeView({
         </p>
       )}
 
-      {selected && (
+      {selected && !readOnly && (
         <IconButton
           label={`Delete ${category.label} block`}
           icon="✕"

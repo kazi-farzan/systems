@@ -73,7 +73,7 @@ function CreateForm({ onDone }: { onDone: () => void }) {
         error={err("name")}
         required
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Select label="Country" name="country" defaultValue="IN" error={err("country")}>
           {COUNTRIES.map((c) => (
             <option key={c.code} value={c.code}>
@@ -145,7 +145,7 @@ function EditForm({ account, onDone }: { account: AccountDetail; onDone: () => v
           error={err("name")}
           required
         />
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Select
             label="Plan"
             name="plan"

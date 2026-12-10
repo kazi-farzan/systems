@@ -74,7 +74,7 @@ export function ProductsPanel({ products }: { products: ShopProduct[] }) {
       <div>
         <Button onClick={() => open(null)}>+ Add product</Button>
       </div>
-      <div className="max-h-120 overflow-auto border-3 border-ink bg-surface">
+      <div className="relative max-h-120 overflow-auto border-3 border-ink bg-surface">
         <table className="w-full min-w-150 text-left">
           <caption className="sr-only">All products</caption>
           <thead className="sticky top-0 border-b-3 border-ink bg-paper">
@@ -155,7 +155,7 @@ function ProductForm({ product, onDone }: { product: ShopProduct | null; onDone:
         maxLength={SHOP_LIMITS.description}
         error={err("description")}
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Input
           label="Price"
           name="price"

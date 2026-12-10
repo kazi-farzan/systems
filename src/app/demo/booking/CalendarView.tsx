@@ -118,7 +118,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
         >
           {view === "week" ? "Next week" : "Next day"} <span aria-hidden="true">›</span>
         </ButtonLink>
-        <p className="mx-2 font-bold" aria-live="polite">
+        <p className="mx-2 border-2 border-ink bg-surface px-2 py-0.5 font-bold" aria-live="polite">
           {rangeLabel}
         </p>
         <div className="ml-auto flex flex-wrap gap-2" role="group" aria-label="Calendar view">
@@ -155,7 +155,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
         </div>
       </div>
 
-      <div className="overflow-x-auto border-3 border-ink bg-surface">
+      <div className="relative overflow-x-auto border-3 border-ink bg-surface">
         <div className={cn("flex", view === "week" ? "min-w-190" : "min-w-160")}>
           {/* Time labels */}
           <div className="w-14 shrink-0 border-r-2 border-ink">
@@ -230,7 +230,10 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
         </div>
       </div>
 
-      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-muted" aria-label="Legend">
+      <ul
+        className="flex flex-wrap gap-x-4 gap-y-1 self-start border-2 border-ink bg-surface px-2 py-1 text-muted"
+        aria-label="Legend"
+      >
         <li>
           <span className="mr-1 inline-block size-3 border-2 border-ink bg-teal align-middle" />{" "}
           Completed

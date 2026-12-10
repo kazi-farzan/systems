@@ -92,7 +92,7 @@ const STAT_LABELS = ["MRR", "Accounts", "Signups, 30 days", "Weekly active users
 
 function StatsFallback() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
       {STAT_LABELS.map((l) => (
         <StatTileSkeleton key={l} label={l} />
       ))}
@@ -109,7 +109,7 @@ async function Stats() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
           label={STAT_LABELS[0]}
           value={formatMoney(inr?.mrr ?? 0, "INR")}

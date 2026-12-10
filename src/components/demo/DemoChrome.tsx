@@ -23,7 +23,8 @@ export function DemoHeader({
   children: ReactNode;
 }) {
   return (
-    <header className="flex flex-col gap-4">
+    // A solid card: text never sits directly on the dotted page background.
+    <Card shadow="purple" as="header" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge color="teal" tilt="left">
           Live demo
@@ -41,9 +42,12 @@ export function DemoHeader({
       <p className="text-muted">
         A public sandbox: anyone can change it, and it resets itself every day.
       </p>
-    </header>
+    </Card>
   );
 }
+
+/** Section headings sit on a small solid tag, never straight on the dot pattern. */
+export const SECTION_HEADING = "self-start border-3 border-ink bg-surface px-3 pt-1 card-title";
 
 /** A titled page section with an anchor, so links can jump to it. */
 export function DemoSection({
@@ -57,7 +61,7 @@ export function DemoSection({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="flex scroll-mt-6 flex-col gap-4">
-      <h2 id={`${id}-title`} className="self-start card-title">
+      <h2 id={`${id}-title`} className={SECTION_HEADING}>
         {title}
       </h2>
       {children}
@@ -91,7 +95,7 @@ export function HowItWorks({
           </p>
         </Card>
 
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {children}
           <Card shadow="pink">
             <CardTitle level={3}>Guardrails for a public demo</CardTitle>
@@ -129,7 +133,7 @@ export function HowItWorks({
 /** A small dark code block for SQL snippets. */
 export function SqlBlock({ children }: { children: string }) {
   return (
-    <pre className="mt-3 overflow-x-auto border-2 border-ink bg-ink p-3 font-mono text-[13px] text-paper">
+    <pre className="relative mt-3 overflow-x-auto border-2 border-ink bg-ink p-3 font-mono text-[13px] text-paper">
       {children}
     </pre>
   );
