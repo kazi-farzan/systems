@@ -19,7 +19,15 @@ import {
   type NodeTypes,
   type OnBeforeDelete,
 } from "@xyflow/react";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+} from "react";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Circle, Squiggle, Triangle } from "@/components/ui/Decorations";
@@ -337,6 +345,19 @@ function BuilderCanvas() {
     [applyMap, toast],
   );
 
+  // "Open this map in the builder" links from the demos arrive as /builder?preset=booking.
+  // Read once on arrival, then drop it from the address so a refresh keeps the user's edits.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("preset");
+    if (id && Object.hasOwn(PRESET_BY_ID, id)) {
+      window.history.replaceState(null, "", "/builder");
+      // Syncing from an outside system (the address bar) once on arrival is what effects are
+      // for. The page is prerendered without it, so it can't be the initial state.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      loadPreset(id as PresetId);
+    }
+  }, [loadPreset]);
+
   const tidy = useCallback(() => {
     takeSnapshot();
     setNodes((nds) => tidyLayout(nds, edges));
@@ -429,7 +450,7 @@ function BuilderCanvas() {
 
         <div
           ref={canvasRef}
-          className="relative min-h-[520px] flex-1"
+          className="relative min-h-130 flex-1"
           onDragOver={onDragOver}
           onDrop={onDrop}
         >
