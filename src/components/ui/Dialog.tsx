@@ -9,6 +9,8 @@ type DialogProps = {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** md: forms and short messages. lg: wide content such as a code viewer. */
+  size?: "md" | "lg";
   className?: string;
 };
 
@@ -17,7 +19,7 @@ type DialogProps = {
  * focus trapping, Escape to close and an inert background for free.
  * Memphis look: square corners, 3px border, hard purple shadow.
  */
-export function Dialog({ open, onClose, title, children, className }: DialogProps) {
+export function Dialog({ open, onClose, title, children, size = "md", className }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -39,7 +41,8 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
         if (e.target === e.currentTarget) onClose();
       }}
       className={cn(
-        "m-auto w-[min(520px,calc(100vw-2rem))] border-3 border-ink bg-surface p-0 text-ink shadow-memphis-purple",
+        size === "lg" ? "w-[min(960px,calc(100vw-2rem))]" : "w-[min(520px,calc(100vw-2rem))]",
+        "m-auto border-3 border-ink bg-surface p-0 text-ink shadow-memphis-purple",
         "backdrop:bg-ink/50",
         className,
       )}

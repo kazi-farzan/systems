@@ -61,3 +61,38 @@ export const ref = (name: string, entity: string, required = true): Field => ({
   ref: entity,
   required,
 });
+
+/**
+ * Used by the starter files when the map didn't come from a preset:
+ * a tiny, generic example so the schema still shows the dialect differences.
+ */
+export const SAMPLE_ENTITIES: Entity[] = [
+  {
+    name: "users",
+    description: "People who sign in",
+    fields: [
+      idField,
+      { name: "email", type: "email", required: true, unique: true },
+      { name: "name", type: "text" },
+      createdAt,
+    ],
+  },
+  {
+    name: "projects",
+    description: "Something a user owns (rename it to fit the business)",
+    fields: [
+      idField,
+      ref("owner_id", "users"),
+      { name: "title", type: "text", required: true },
+      { name: "notes", type: "long_text" },
+      {
+        name: "status",
+        type: "enum",
+        values: ["active", "archived"],
+        required: true,
+        default: "active",
+      },
+      createdAt,
+    ],
+  },
+];

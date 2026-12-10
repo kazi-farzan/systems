@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Input";
@@ -12,9 +13,12 @@ import {
   optionsForCategory,
   type CatalogOption,
 } from "@/data/catalog";
+import { PRESET_BY_ID, type PresetId } from "@/data/presets";
+import { generateStarterFiles } from "@/lib/generators";
 import { worstSeverity, type Finding } from "@/lib/rules-engine";
 import { BlockCost, MapCost } from "./CostSummary";
 import { FindingsList, SEVERITY_META } from "./Findings";
+import { StarterFilesTab } from "./StarterFiles";
 import type { SlotNode, SwapEntry } from "./types";
 
 type InspectorProps = {
@@ -26,6 +30,8 @@ type InspectorProps = {
   mapFindings: Finding[];
   /** All chosen options on the map, for the cost totals. */
   mapOptions: CatalogOption[];
+  /** The loaded preset: its records (entities) feed the generated schema. */
+  presetId: PresetId | null;
   onSwap: (nodeId: string, optionId: string) => void;
   onDelete: (nodeId: string) => void;
   onClose: () => void;
@@ -167,6 +173,7 @@ export function Inspector({
   findings,
   mapFindings,
   mapOptions,
+  presetId,
   onSwap,
   onDelete,
   onClose,
@@ -177,6 +184,8 @@ export function Inspector({
   const trail = trailFor(node.id, swaps);
   const previousId = trail.length >= 2 ? trail[trail.length - 2] : undefined;
   const previous = previousId ? OPTION_BY_ID[previousId] : undefined;
+  // Only re-generated when the map's choices or preset change, not on every render.
+  const starter = useMemo(() => generateStarterFiles(mapOptions, presetId), [mapOptions, presetId]);
 
   return (
     <aside
@@ -275,7 +284,17 @@ export function Inspector({
               </div>
             ),
           },
-          // The Starter files tab arrives in Phase 6.
+          {
+            id: "files",
+            label: "Starter files",
+            content: (
+              <StarterFilesTab
+                starter={starter}
+                focus={node.data.category}
+                presetName={presetId ? PRESET_BY_ID[presetId].name : null}
+              />
+            ),
+          },
         ]}
       />
 

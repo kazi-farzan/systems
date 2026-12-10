@@ -29,6 +29,7 @@ import { OPTION_BY_ID, describeSwap, type CatalogOption } from "@/data/catalog";
 import type { NeedId } from "@/data/needs";
 import { PRESET_BY_ID, type PresetId } from "@/data/presets";
 import { RULES } from "@/data/rules";
+import { downloadText, slugify } from "@/lib/download";
 import { tidyLayout } from "@/lib/layout";
 import {
   fromSavedMap,
@@ -368,18 +369,11 @@ function BuilderCanvas() {
 
   const exportMap = useCallback(() => {
     const file = toSavedMap(current, mapName);
-    const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${
-      mapName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-|-$/g, "") || "map"
-    }.map.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(
+      `${slugify(mapName) || "map"}.map.json`,
+      JSON.stringify(file, null, 2),
+      "application/json",
+    );
   }, [current, mapName]);
 
   const importFile = useCallback(
@@ -529,6 +523,7 @@ function BuilderCanvas() {
             findings={byNode[selected.id] ?? []}
             mapFindings={mapFindings}
             mapOptions={mapOptions}
+            presetId={presetId}
             onSwap={swapOption}
             onDelete={deleteNode}
             onClose={deselectAll}
