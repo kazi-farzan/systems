@@ -1,16 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { NeedId } from "@/data/needs";
-import type { MapEdge, SlotNode, SwapEntry } from "./types";
+import type { MapState } from "@/lib/map-file";
 
-/** Everything that undo/redo restores. */
-export type MapSnapshot = {
-  nodes: SlotNode[];
-  edges: MapEdge[];
-  swaps: SwapEntry[];
-  needs: NeedId[];
-};
+/** Everything that undo/redo restores: the whole map state. */
+export type MapSnapshot = MapState;
 
 const LIMIT = 100; // keep the last 100 steps
 

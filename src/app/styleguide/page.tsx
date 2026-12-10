@@ -8,6 +8,7 @@ import { Input, Select } from "@/components/ui/Input";
 import { Progress } from "@/components/ui/Progress";
 import { Tabs } from "@/components/ui/Tabs";
 import { cn } from "@/lib/cn";
+import { DialogDemo } from "./DialogDemo";
 import { ToastDemo } from "./ToastDemo";
 
 export const metadata: Metadata = {
@@ -220,8 +221,12 @@ export default function StyleguidePage() {
         <p className="mt-3 text-muted">Keyboard: Tab into the tabs, then use ← → Home End.</p>
       </Section>
 
-      <Section title="Toasts" wide>
+      <Section title="Toasts">
         <ToastDemo />
+      </Section>
+
+      <Section title="Dialog">
+        <DialogDemo />
       </Section>
 
       <Section title="Patterns" wide>

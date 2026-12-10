@@ -27,13 +27,25 @@ import { useToast } from "@/components/ui/Toast";
 import { CATEGORY_BY_ID, categoryStyle, type CategoryId } from "@/data/categories";
 import { OPTION_BY_ID, describeSwap, type CatalogOption } from "@/data/catalog";
 import type { NeedId } from "@/data/needs";
+import { PRESET_BY_ID, type PresetId } from "@/data/presets";
 import { RULES } from "@/data/rules";
+import { tidyLayout } from "@/lib/layout";
+import {
+  fromSavedMap,
+  parseMapFile,
+  presetToMap,
+  toSavedMap,
+  type MapState,
+  type SavedMap,
+} from "@/lib/map-file";
 import { buildFacts, evaluate, findingsByNode } from "@/lib/rules-engine";
+import { saveMap } from "@/lib/storage";
 import { BuilderContext, type BuilderContextValue } from "./BuilderContext";
 import { Inspector } from "./Inspector";
 import { MapToolbar } from "./MapToolbar";
 import { PartsBin } from "./PartsBin";
 import { SlotNodeView } from "./SlotNodeView";
+import { TopBar } from "./TopBar";
 import {
   DND_MIME,
   makeSlotNode,
@@ -83,6 +95,8 @@ function BuilderCanvas() {
   const [edges, setEdges, onEdgesChange] = useEdgesState<MapEdge>(STARTER_EDGES);
   const [swaps, setSwaps] = useState<SwapEntry[]>([]);
   const [needs, setNeeds] = useState<NeedId[]>([]);
+  const [presetId, setPresetId] = useState<PresetId | null>(null);
+  const [mapName, setMapName] = useState("Untitled map");
   const [dragging, setDragging] = useState<DragPayload | null>(null);
   const [hoverNodeId, setHoverNodeId] = useState<string | null>(null);
   const { screenToFlowPosition, deleteElements, fitView } = useReactFlow<SlotNode, MapEdge>();
@@ -93,8 +107,8 @@ function BuilderCanvas() {
 
   // ── Undo / redo ──────────────────────────────────────────────
   const current = useMemo<MapSnapshot>(
-    () => ({ nodes, edges, swaps, needs }),
-    [nodes, edges, swaps, needs],
+    () => ({ nodes, edges, swaps, needs, presetId }),
+    [nodes, edges, swaps, needs, presetId],
   );
   const restore = useCallback(
     (s: MapSnapshot) => {
@@ -102,6 +116,7 @@ function BuilderCanvas() {
       setEdges(s.edges);
       setSwaps(s.swaps);
       setNeeds(s.needs);
+      setPresetId(s.presetId);
     },
     [setNodes, setEdges],
   );
@@ -294,11 +309,103 @@ function BuilderCanvas() {
     [deleteElements],
   );
 
-  const resetToStarter = useCallback(() => {
+  // ── Presets, saving, import/export (top bar) ─────────────────
+  /** Replace the whole canvas (undoable), then zoom to fit once blocks are measured. */
+  const applyMap = useCallback(
+    (state: MapState, name: string) => {
+      takeSnapshot();
+      setNodes(state.nodes);
+      setEdges(state.edges);
+      setSwaps(state.swaps);
+      setNeeds(state.needs);
+      setPresetId(state.presetId);
+      setMapName(name);
+      // Keep new swap ids above any loaded ones, so list keys stay unique.
+      swapIds.current = Math.max(swapIds.current, ...state.swaps.map((s) => s.id));
+      void fitView({ duration: 300, maxZoom: 1 }); // React Flow waits for measurement
+    },
+    [takeSnapshot, setNodes, setEdges, fitView],
+  );
+
+  const loadPreset = useCallback(
+    (id: PresetId) => {
+      const preset = PRESET_BY_ID[id];
+      applyMap(presetToMap(preset), preset.name);
+      toast({ title: `Loaded: ${preset.name}`, description: preset.tagline });
+    },
+    [applyMap, toast],
+  );
+
+  const tidy = useCallback(() => {
     takeSnapshot();
-    setNodes(STARTER_NODES);
-    setEdges(STARTER_EDGES);
-  }, [takeSnapshot, setNodes, setEdges]);
+    setNodes((nds) => tidyLayout(nds, edges));
+    void fitView({ duration: 300, maxZoom: 1 });
+  }, [takeSnapshot, setNodes, edges, fitView]);
+
+  const saveCurrent = useCallback(
+    (name: string): string | null => {
+      if (!name.trim()) return "Give the map a name.";
+      const result = saveMap(toSavedMap(current, name));
+      if (!result.ok) return result.error;
+      setMapName(name.trim());
+      toast({
+        tone: "success",
+        title: "Map saved",
+        description: `Saved as “${name.trim()}” in this browser.`,
+      });
+      return null;
+    },
+    [current, toast],
+  );
+
+  const loadSaved = useCallback(
+    (map: SavedMap) => {
+      applyMap(fromSavedMap(map), map.name);
+      toast({ title: `Loaded: ${map.name}` });
+    },
+    [applyMap, toast],
+  );
+
+  const exportMap = useCallback(() => {
+    const file = toSavedMap(current, mapName);
+    const blob = new Blob([JSON.stringify(file, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${
+      mapName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "") || "map"
+    }.map.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [current, mapName]);
+
+  const importFile = useCallback(
+    async (file: File) => {
+      if (file.size > 1_000_000) {
+        toast({ tone: "bad", title: "Import failed", description: "That file is over 1 MB." });
+        return;
+      }
+      const result = parseMapFile(await file.text());
+      if (!result.ok) {
+        toast({ tone: "bad", title: "Import failed", description: result.error });
+        return;
+      }
+      applyMap(fromSavedMap(result.map), result.map.name);
+      toast({ tone: "success", title: `Imported: ${result.map.name}` });
+    },
+    [applyMap, toast],
+  );
+
+  const resetMap = useCallback(() => {
+    applyMap(
+      { nodes: STARTER_NODES, edges: STARTER_EDGES, swaps: [], needs: [], presetId: null },
+      "Untitled map",
+    );
+    toast({ title: "Map reset", description: "Changed your mind? Undo with Ctrl+Z." });
+  }, [applyMap, toast]);
 
   const contextValue = useMemo<BuilderContextValue>(
     () => ({ swapOption, dragging, hoverNodeId, findingsByNode: byNode }),
@@ -307,6 +414,17 @@ function BuilderCanvas() {
 
   return (
     <BuilderContext value={contextValue}>
+      <TopBar
+        mapName={mapName}
+        presetId={presetId}
+        onLoadPreset={loadPreset}
+        onTidy={tidy}
+        onSave={saveCurrent}
+        onLoadSaved={loadSaved}
+        onExport={exportMap}
+        onImportFile={(file) => void importFile(file)}
+        onReset={resetMap}
+      />
       <div className="flex flex-1 flex-col md:flex-row">
         <PartsBin
           onPick={onPick}
@@ -396,7 +514,7 @@ function BuilderCanvas() {
                   Drag a part from the bin to start sketching, or begin with a basic web app.
                 </p>
                 <Squiggle className="mx-auto my-4" />
-                <Button variant="ghost" onClick={resetToStarter}>
+                <Button variant="ghost" onClick={resetMap}>
                   Start with Frontend → Backend → Database
                 </Button>
               </Card>
