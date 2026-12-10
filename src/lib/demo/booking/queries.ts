@@ -13,6 +13,7 @@ import {
   type BookingStatus,
   type Currency,
 } from "@/db/schema";
+import type { TableQuery as BaseTableQuery } from "@/lib/demo/params";
 import { addDays, atStudioTime, dayKey, weekStart, type DayKey } from "@/lib/demo/time";
 
 export type BookingOptions = Awaited<ReturnType<typeof getBookingOptions>>;
@@ -165,7 +166,7 @@ const SORTS = {
 export type SortKey = keyof typeof SORTS;
 export const SORT_KEYS = Object.keys(SORTS) as SortKey[];
 
-export type TableQuery = { q: string; sort: SortKey; dir: "asc" | "desc"; page: number };
+export type TableQuery = BaseTableQuery<SortKey>;
 
 export async function getBookingTable({ q, sort, dir, page }: TableQuery) {
   const term = q.trim();

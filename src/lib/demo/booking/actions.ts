@@ -27,21 +27,9 @@ import {
   parseDayKey,
   weekdayOf,
 } from "@/lib/demo/time";
+import { fieldErrors, formObject, optionalText } from "@/lib/demo/validation";
 
 const WRITES_PER_MINUTE = 20;
-
-/**
- * Optional text: an empty box arrives as "", and a field that isn't on the form at all
- * (the new-customer fields when an existing customer is picked) arrives as undefined.
- * Both mean "not given".
- */
-const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Keep it under ${max} characters.`)
-    .optional()
-    .transform((v) => v || null);
 
 const slotFields = {
   serviceId: z.uuid("Choose a service."),
@@ -79,16 +67,6 @@ const updateSchema = z.object({
   status: z.enum(BOOKING_STATUSES),
 });
 
-/** Zod's problems → { field: "message" } for the form. */
-function fieldErrors(error: z.ZodError): ActionResult {
-  const errors: Record<string, string> = {};
-  for (const issue of error.issues) {
-    const key = String(issue.path[0] ?? "form");
-    errors[key] ??= issue.message;
-  }
-  return { ok: false, message: "Please fix the highlighted fields.", fieldErrors: errors };
-}
-
 /**
  * Turns day + time + service into exact start/end moments, and checks the rules a
  * form can't: within opening hours, and not too far in the past or future.
@@ -111,10 +89,6 @@ async function resolveSlot(input: { serviceId: string; day: string; time: number
     throw new GuardError("Keep demo bookings within 30 days back and 60 days ahead.");
   }
   return { startsAt: atStudioTime(input.day, input.time), endsAt: atStudioTime(input.day, end) };
-}
-
-function formObject(formData: FormData) {
-  return Object.fromEntries([...formData.entries()].filter(([k]) => !k.startsWith("$")));
 }
 
 export async function createBooking(

@@ -82,10 +82,14 @@ export async function pruneRateLimits() {
 /**
  * Turn any thrown error into a message that's safe to show a visitor.
  * Database errors can contain internals, so only known ones are explained.
+ * `messages` adds friendly text per constraint name (e.g. "products_stock_check")
+ * or per Postgres error code (e.g. "23505" = a unique value already exists).
  */
-export function toActionError(err: unknown): ActionResult {
+export function toActionError(err: unknown, messages: Record<string, string> = {}): ActionResult {
   if (err instanceof GuardError) return { ok: false, message: err.message };
-  const code = pgErrorCode(err);
+  const { code, constraint } = pgErrorInfo(err);
+  const known = (constraint && messages[constraint]) || (code && messages[code]);
+  if (known) return { ok: false, message: known };
   if (code === "23P01") {
     return {
       ok: false,
@@ -97,17 +101,24 @@ export function toActionError(err: unknown): ActionResult {
       ok: false,
       message: "Something it refers to no longer exists. Refresh and try again.",
     };
+  if (code === "23505")
+    return { ok: false, message: "That already exists. Use a different value." };
   console.error(err);
   return { ok: false, message: "Something went wrong on our side. Please try again." };
 }
 
-/** Postgres error codes hide inside Drizzle's wrapper error (`cause`). */
-export function pgErrorCode(err: unknown): string | undefined {
+/**
+ * Postgres error details hide inside Drizzle's wrapper error (`cause`):
+ * `code` says what kind of rule broke, `constraint` says which one.
+ */
+export function pgErrorInfo(err: unknown): { code?: string; constraint?: string } {
   let current: unknown = err;
   for (let depth = 0; current && depth < 5; depth++) {
-    const code = (current as { code?: unknown }).code;
-    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) return code;
+    const { code, constraint } = current as { code?: unknown; constraint?: unknown };
+    if (typeof code === "string" && /^[0-9A-Z]{5}$/.test(code)) {
+      return { code, constraint: typeof constraint === "string" ? constraint : undefined };
+    }
     current = (current as { cause?: unknown }).cause;
   }
-  return undefined;
+  return {};
 }

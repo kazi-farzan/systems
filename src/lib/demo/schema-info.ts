@@ -3,6 +3,7 @@
  * for the "How this works" panel. Postgres describes itself in two catalogs:
  *   information_schema.columns: every column, its type, nullability and default
  *   pg_constraint:              every rule (primary key, foreign key, check, exclusion)
+ *   pg_indexes:                 unique indexes that aren't constraints (e.g. partial ones)
  */
 import "server-only";
 import { sql } from "drizzle-orm";
@@ -16,7 +17,7 @@ export type TableInfo = {
 
 export async function getSchemaInfo(schema: string): Promise<TableInfo[]> {
   const db = getDb();
-  const [columns, constraints] = await Promise.all([
+  const [columns, constraints, uniqueIndexes] = await Promise.all([
     db.execute<{
       table_name: string;
       column_name: string;
@@ -37,7 +38,23 @@ export async function getSchemaInfo(schema: string): Promise<TableInfo[]> {
       join pg_class rel on rel.oid = con.conrelid
       join pg_namespace ns on ns.oid = rel.relnamespace
       where ns.nspname = ${schema}
+        -- Postgres 18 also lists each NOT NULL as a constraint ('n'); the Required
+        -- column already shows those.
+        and con.contype <> 'n'
       order by rel.relname, con.contype, con.conname`),
+    // A unique index with a WHERE clause ("one live subscription per account") is a
+    // rule too, but Postgres lists it as an index, not a constraint.
+    db.execute<{ table_name: string; name: string; definition: string }>(sql`
+      select tablename as table_name, indexname as name, indexdef as definition
+      from pg_indexes i
+      where schemaname = ${schema}
+        and indexdef like 'CREATE UNIQUE INDEX%'
+        and not exists (
+          select 1 from pg_constraint c
+          join pg_namespace n on n.oid = c.connamespace
+          where c.conname = i.indexname and n.nspname = ${schema}
+        )
+      order by tablename, indexname`),
   ]);
 
   const tables = new Map<string, TableInfo>();
@@ -51,7 +68,7 @@ export async function getSchemaInfo(schema: string): Promise<TableInfo[]> {
     });
     tables.set(c.table_name, table);
   }
-  for (const k of constraints.rows) {
+  for (const k of [...constraints.rows, ...uniqueIndexes.rows]) {
     tables.get(k.table_name)?.constraints.push({ name: k.name, definition: k.definition });
   }
   return [...tables.values()];

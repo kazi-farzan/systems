@@ -21,7 +21,7 @@ export default defineConfig({
   // TypeScript uses camelCase (startsAt); the database uses snake_case (starts_at).
   casing: "snake_case",
   // Only manage our own Postgres schemas, never anything else in the database.
-  schemaFilter: ["booking", "guard"],
+  schemaFilter: ["booking", "crm", "guard", "saas", "shop"],
   strict: true,
   verbose: true,
 });
