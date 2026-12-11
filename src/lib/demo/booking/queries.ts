@@ -3,6 +3,8 @@
  * so the database is never reachable from the browser.
  */
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { and, asc, count, desc, eq, gte, ilike, lt, ne, or, sql, sum, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
@@ -20,6 +22,9 @@ export type BookingOptions = Awaited<ReturnType<typeof getBookingOptions>>;
 
 /** Dropdown choices for the forms. */
 export async function getBookingOptions() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.booking);
   const db = getDb();
   const [serviceRows, staffRows, customerRows] = await Promise.all([
     db
@@ -74,6 +79,9 @@ export type BookingRow = Awaited<ReturnType<typeof getWeekBookings>>[number];
 
 /** Bookings that start in the 7 days from `monday` (studio time). */
 export async function getWeekBookings(monday: DayKey) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.booking);
   const from = atStudioTime(monday, 0);
   const to = atStudioTime(addDays(monday, 7), 0);
   return withNames()
@@ -82,12 +90,19 @@ export async function getWeekBookings(monday: DayKey) {
 }
 
 export async function getBookingById(id: string) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.booking);
   const [row] = await withNames().where(eq(bookings.id, id)).limit(1);
   return row;
 }
 
 /** The numbers and chart data at the top of the dashboard. */
-export async function getBookingStats(now: Date) {
+export async function getBookingStats() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.booking);
+  const now = new Date(); // inside the cache: "now" is when this entry was filled
   const db = getDb();
   const monday = weekStart(dayKey(now));
   const weekFrom = atStudioTime(monday, 0);
@@ -169,6 +184,9 @@ export const SORT_KEYS = Object.keys(SORTS) as SortKey[];
 export type TableQuery = BaseTableQuery<SortKey>;
 
 export async function getBookingTable({ q, sort, dir, page }: TableQuery) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.booking);
   const term = q.trim();
   // ilike = case-insensitive "contains". Drizzle sends `term` as a parameter, never
   // pasted into the SQL text, so a search can't inject SQL.

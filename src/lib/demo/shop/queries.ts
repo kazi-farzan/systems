@@ -2,6 +2,8 @@
  * Everything the Shop dashboard READS. Server only.
  */
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import {
   and,
   asc,
@@ -28,7 +30,11 @@ const DAY_MS = 24 * 60 * 60_000;
 const EARNED = inArray(shopOrders.status, ["paid", "shipped"]);
 
 /** The headline numbers, the two charts and the low-stock list. */
-export async function getShopStats(now: Date) {
+export async function getShopStats() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.shop);
+  const now = new Date(); // inside the cache: "now" is when this entry was filled
   const db = getDb();
   const monthAgo = new Date(now.getTime() - 30 * DAY_MS);
   const today = dayKey(now);
@@ -88,6 +94,9 @@ export async function getShopStats(now: Date) {
 
 /** Choices for the new-order form, and the product list. */
 export async function getShopOptions() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.shop);
   const db = getDb();
   const [products, customers] = await Promise.all([
     db
@@ -113,6 +122,9 @@ export type ShopProduct = ShopOptions["products"][number];
 
 /** One order with its customer and lines, for the order dialog. */
 export async function getOrderDetail(id: string) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.shop);
   const db = getDb();
   const [[order], items] = await Promise.all([
     db
@@ -160,6 +172,9 @@ export type OrderSortKey = keyof typeof SORTS;
 export const ORDER_SORT_KEYS = Object.keys(SORTS) as OrderSortKey[];
 
 export async function getOrderTable({ q, sort, dir, page }: TableQuery<OrderSortKey>) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.shop);
   const db = getDb();
   const term = q.trim();
   const where: SQL | undefined = term

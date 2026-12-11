@@ -23,6 +23,8 @@ import { CalendarView } from "./CalendarView";
 
 export const metadata: Metadata = {
   title: "Booking demo",
+  // Every ?sort=/?page=/?order= variant is the same page: search engines index only this URL.
+  alternates: { canonical: "/demo/booking" },
   description:
     "A live booking dashboard on a real Postgres database: week view, add, cancel and reschedule, with double bookings blocked by the database itself.",
 };
@@ -122,8 +124,7 @@ function StatsFallback() {
 }
 
 async function Stats() {
-  await connection(); // "this week" depends on the current time, so render per request
-  const stats = await getBookingStats(new Date());
+  const stats = await getBookingStats();
   const inr = stats.revenue.find((r) => r.currency === "INR")?.total ?? 0;
   const usd = stats.revenue.find((r) => r.currency === "USD")?.total ?? 0;
 

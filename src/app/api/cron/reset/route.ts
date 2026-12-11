@@ -6,8 +6,10 @@
  * Anyone else calling this URL gets 401, so strangers can't trigger resets.
  */
 import { timingSafeEqual } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { getDb } from "@/db";
 import { DEMO_SEEDS, type DemoName } from "@/db/seed";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { pruneRateLimits } from "@/lib/demo/guard";
 
 export const maxDuration = 60;
@@ -30,6 +32,7 @@ export async function GET(request: Request) {
   for (const name of Object.keys(DEMO_SEEDS) as DemoName[]) {
     try {
       results[name] = await DEMO_SEEDS[name](db);
+      revalidateTag(DEMO_TAG[name], { expire: 0 }); // the cached reads are now wrong
     } catch (err) {
       // One broken demo shouldn't stop the others from resetting.
       console.error(`Cron reset failed for ${name}`, err);

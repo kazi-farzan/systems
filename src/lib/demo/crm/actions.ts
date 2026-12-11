@@ -3,7 +3,8 @@
  * Everything the CRM dashboard WRITES. Each action: validate → rate limit → write.
  */
 import { eq, sql } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { crmLeads } from "@/db/schema";
@@ -74,7 +75,7 @@ export async function saveLead(
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.crm);
   return { ok: true, message: id ? "Lead saved." : "Lead added." };
 }
 
@@ -95,7 +96,7 @@ export async function moveLead(id: string, stage: Stage): Promise<ActionResult> 
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.crm);
   return { ok: true, message: `Moved to ${STAGE_LABELS[stage]}.` };
 }
 
@@ -107,7 +108,7 @@ export async function deleteLead(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.crm);
   return { ok: true, message: "Lead deleted." };
 }
 
@@ -118,7 +119,7 @@ export async function resetCrmDemo(): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.crm);
   return {
     ok: true,
     message: "Demo data reset: a fresh pipeline and a month of campaign results.",

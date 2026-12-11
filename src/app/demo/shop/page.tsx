@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { DataTable, hrefWith, type DataColumn } from "@/components/demo/DataTable";
 import { DemoHeader, DemoSection, HowItWorks, SqlBlock } from "@/components/demo/DemoChrome";
@@ -28,6 +27,8 @@ import { ShopCharts } from "./ShopCharts";
 
 export const metadata: Metadata = {
   title: "Shop demo",
+  // Every ?sort=/?page=/?order= variant is the same page: search engines index only this URL.
+  alternates: { canonical: "/demo/shop" },
   description:
     "A live shop dashboard on a real Postgres database: products, orders that move pending → paid → shipped, revenue and low-stock alerts.",
 };
@@ -106,8 +107,7 @@ function StatsFallback() {
 }
 
 async function Stats() {
-  await connection(); // "the last 30 days" depends on the current time
-  const stats = await getShopStats(new Date());
+  const stats = await getShopStats();
   const inr = stats.revenue.find((r) => r.currency === "INR");
   const usd = stats.revenue.find((r) => r.currency === "USD");
 
@@ -209,6 +209,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
               key="manage"
               href={hrefWith(PATH, params, { order: o.id }, "orders")}
               scroll={false}
+              rel="nofollow"
               className="font-bold text-accent underline underline-offset-4"
             >
               Manage<span className="sr-only"> order for {o.customerName}</span>

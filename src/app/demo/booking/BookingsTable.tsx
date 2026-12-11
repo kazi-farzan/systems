@@ -62,6 +62,7 @@ export async function BookingsTable({
             key="edit"
             href={hrefWith("/demo/booking", params, { booking: b.id }, "calendar")}
             scroll={false}
+            rel="nofollow"
             className="font-bold text-accent underline underline-offset-4"
           >
             Edit<span className="sr-only"> booking for {b.customerName}</span>

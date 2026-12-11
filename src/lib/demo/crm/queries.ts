@@ -2,6 +2,8 @@
  * Everything the CRM dashboard READS. Server only.
  */
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { asc, count, desc, eq, gte, ilike, inArray, or, sql, sum, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { crmCampaignMetrics, crmCampaigns, crmClients, crmLeads } from "@/db/schema";
@@ -12,7 +14,11 @@ import type { CrmCurrency, Stage } from "./constants";
 const DAY_MS = 24 * 60 * 60_000;
 const OPEN: Stage[] = ["new", "contacted", "proposal"];
 
-export async function getCrmStats(now: Date) {
+export async function getCrmStats() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.crm);
+  const now = new Date(); // inside the cache: "now" is when this entry was filled
   const db = getDb();
   const since = addDays(dayKey(now), -29);
 
@@ -92,6 +98,9 @@ const leadFields = {
 
 /** Every lead for the board (the table cap keeps this at 500 at most). */
 export async function getBoard() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.crm);
   return getDb()
     .select(leadFields)
     .from(crmLeads)
@@ -101,6 +110,9 @@ export async function getBoard() {
 export type BoardLead = Awaited<ReturnType<typeof getBoard>>[number];
 
 export async function getClients() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.crm);
   return getDb()
     .select({ id: crmClients.id, name: crmClients.name })
     .from(crmClients)
@@ -124,6 +136,9 @@ export type LeadSortKey = keyof typeof SORTS;
 export const LEAD_SORT_KEYS = Object.keys(SORTS) as LeadSortKey[];
 
 export async function getLeadTable({ q, sort, dir, page }: TableQuery<LeadSortKey>) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.crm);
   const db = getDb();
   const term = q.trim();
   const where: SQL | undefined = term

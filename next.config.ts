@@ -29,7 +29,10 @@ const securityHeaders = [
   // Other sites see only "systems.farzankazi.com" as the referrer, never full URLs.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // The site never needs the camera, microphone or location: switch them off.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
 ];
 
 const nextConfig: NextConfig = {
@@ -38,6 +41,13 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  cacheLife: {
+    // The live demos' database reads. Fresh enough to feel live (at most a minute old,
+    // and a visitor's own change clears it at once), but a page view within that minute
+    // costs no database query. expire stays under 5 minutes on purpose: that keeps the
+    // data out of the build's prerender, so a deploy never needs the database to be up.
+    demo: { stale: 30, revalidate: 60, expire: 240 },
+  },
   // The share image reads its fonts from disk when it runs. Make sure those files are
   // packed into the deployed function (paths built at runtime can be missed otherwise).
   outputFileTracingIncludes: {

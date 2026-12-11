@@ -5,7 +5,8 @@
  * checks the rate limit and validates its input before touching the database.
  */
 import { eq } from "drizzle-orm";
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { BOOKING_STATUSES, LIMITS, bookings, customers, services } from "@/db/schema";
@@ -127,7 +128,7 @@ export async function createBooking(
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.booking);
   return { ok: true, message: "Booking added." };
 }
 
@@ -159,7 +160,7 @@ export async function updateBooking(
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.booking);
   return { ok: true, message: "Booking updated." };
 }
 
@@ -178,7 +179,7 @@ export async function setBookingStatus(
     // Un-cancelling can collide with a booking made in the freed-up slot.
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.booking);
   return { ok: true, message: status === "cancelled" ? "Booking cancelled." : "Booking restored." };
 }
 
@@ -190,7 +191,7 @@ export async function deleteBooking(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.booking);
   return { ok: true, message: "Booking deleted." };
 }
 
@@ -202,6 +203,6 @@ export async function resetBookingDemo(): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.booking);
   return { ok: true, message: "Demo data reset: fresh bookings for this week and the next." };
 }

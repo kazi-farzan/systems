@@ -93,7 +93,12 @@ export function DataTable<K extends string>({
             Search
           </Button>
           {query.q && (
-            <ButtonLink href={href({ q: null, page: null })} variant="secondary" scroll={false}>
+            <ButtonLink
+              href={href({ q: null, page: null })}
+              variant="secondary"
+              scroll={false}
+              rel="nofollow"
+            >
               Clear
             </ButtonLink>
           )}
@@ -128,6 +133,7 @@ export function DataTable<K extends string>({
                       <Link
                         href={sortHref(c.key)}
                         scroll={false}
+                        rel="nofollow"
                         className="font-extrabold whitespace-nowrap hover:underline"
                       >
                         {c.label}
@@ -170,6 +176,7 @@ export function DataTable<K extends string>({
               variant="secondary"
               size="sm"
               scroll={false}
+              rel="nofollow"
             >
               <span aria-hidden="true">‹</span> Previous
             </ButtonLink>
@@ -187,6 +194,7 @@ export function DataTable<K extends string>({
               variant="secondary"
               size="sm"
               scroll={false}
+              rel="nofollow"
             >
               Next <span aria-hidden="true">›</span>
             </ButtonLink>

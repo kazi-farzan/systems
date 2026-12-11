@@ -99,6 +99,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
           variant="secondary"
           size="sm"
           scroll={false}
+          rel="nofollow"
         >
           <span aria-hidden="true">‹</span> {view === "week" ? "Previous week" : "Previous day"}
         </ButtonLink>
@@ -107,6 +108,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
           variant="secondary"
           size="sm"
           scroll={false}
+          rel="nofollow"
         >
           Today
         </ButtonLink>
@@ -115,6 +117,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
           variant="secondary"
           size="sm"
           scroll={false}
+          rel="nofollow"
         >
           {view === "week" ? "Next week" : "Next day"} <span aria-hidden="true">›</span>
         </ButtonLink>
@@ -128,6 +131,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
             size="sm"
             aria-current={view === "week" ? "page" : undefined}
             scroll={false}
+            rel="nofollow"
           >
             Week
           </ButtonLink>
@@ -140,6 +144,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
             size="sm"
             aria-current={view === "day" ? "page" : undefined}
             scroll={false}
+            rel="nofollow"
           >
             Day
           </ButtonLink>
@@ -181,6 +186,7 @@ export function CalendarView({ view, monday, day, today, bookings, options, focu
                     <Link
                       href={href({ view: "day", day: d })}
                       scroll={false}
+                      rel="nofollow"
                       className="hover:underline"
                     >
                       {formatDay(atStudioTime(d, 720))}

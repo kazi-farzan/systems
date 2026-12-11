@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { DataTable, hrefWith, type DataColumn } from "@/components/demo/DataTable";
 import { DemoHeader, DemoSection, HowItWorks, SqlBlock } from "@/components/demo/DemoChrome";
@@ -28,6 +27,8 @@ import { SaasCharts } from "./SaasCharts";
 
 export const metadata: Metadata = {
   title: "SaaS demo",
+  // Every ?sort=/?page=/?order= variant is the same page: search engines index only this URL.
+  alternates: { canonical: "/demo/saas" },
   description:
     "A live SaaS metrics dashboard on a real Postgres database: signups, daily active users, MRR from subscriptions and a plan breakdown.",
 };
@@ -101,8 +102,7 @@ function StatsFallback() {
 }
 
 async function Stats() {
-  await connection(); // "the last 30 days" depends on the current time
-  const stats = await getSaasStats(new Date());
+  const stats = await getSaasStats();
   const inr = stats.mrr.find((r) => r.currency === "INR");
   const usd = stats.mrr.find((r) => r.currency === "USD");
   const shortDay = (day: string) => formatDay(atStudioTime(day, 720)).replace(/^\w+, /, "");
@@ -246,6 +246,7 @@ async function Accounts({ searchParams }: { searchParams: SearchParams }) {
               key="manage"
               href={hrefWith(PATH, params, { account: a.id }, "accounts")}
               scroll={false}
+              rel="nofollow"
               className="font-bold text-accent underline underline-offset-4"
             >
               Manage<span className="sr-only"> {a.name}</span>

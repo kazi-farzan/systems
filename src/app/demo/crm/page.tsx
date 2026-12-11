@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { DataTable, hrefWith, type DataColumn } from "@/components/demo/DataTable";
 import { DemoHeader, DemoSection, HowItWorks, SqlBlock } from "@/components/demo/DemoChrome";
@@ -28,6 +27,8 @@ import { LeadBoard } from "./LeadBoard";
 
 export const metadata: Metadata = {
   title: "CRM demo",
+  // Every ?sort=/?page=/?order= variant is the same page: search engines index only this URL.
+  alternates: { canonical: "/demo/crm" },
   description:
     "A live agency CRM on a real Postgres database: a drag-and-drop lead pipeline, campaign results and a searchable lead list.",
 };
@@ -119,8 +120,7 @@ function StatsFallback() {
 }
 
 async function Stats() {
-  await connection(); // "the last 30 days" depends on the current time
-  const stats = await getCrmStats(new Date());
+  const stats = await getCrmStats();
   const inr = stats.pipeline.find((p) => p.currency === "INR");
   const usd = stats.pipeline.find((p) => p.currency === "USD");
   return (
@@ -172,8 +172,7 @@ async function Pipeline({ searchParams }: { searchParams: SearchParams }) {
 }
 
 async function Campaigns() {
-  await connection();
-  const { campaigns } = await getCrmStats(new Date());
+  const { campaigns } = await getCrmStats();
   if (campaigns.length === 0) return <p className="text-muted">No campaign results yet.</p>;
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[2fr_3fr]">
@@ -279,6 +278,7 @@ async function Leads({ searchParams }: { searchParams: SearchParams }) {
             key="edit"
             href={hrefWith(PATH, params, { lead: l.id }, "pipeline")}
             scroll={false}
+            rel="nofollow"
             className="font-bold text-accent underline underline-offset-4"
           >
             Edit<span className="sr-only"> {l.title}</span>

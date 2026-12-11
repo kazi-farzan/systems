@@ -49,13 +49,16 @@ function Arrow() {
   return <div style={{ width: 40, height: 5, background: INK, margin: "0 6px" }} />;
 }
 
-export default async function Image() {
-  const dir = join(process.cwd(), "src/app/_fonts");
-  const [medium, extraBold] = await Promise.all([
-    readFile(join(dir, "Rubik-500.ttf")),
-    readFile(join(dir, "Rubik-800.ttf")),
-  ]);
+// Read once when the module loads, not inside Image(): a file read inside the handler
+// counts as request-time work, which made this image re-render on every request.
+// Read here, the image is drawn once at build time and served as a static file.
+const FONT_DIR = join(process.cwd(), "src/app/_fonts");
+const [medium, extraBold] = await Promise.all([
+  readFile(join(FONT_DIR, "Rubik-500.ttf")),
+  readFile(join(FONT_DIR, "Rubik-800.ttf")),
+]);
 
+export default async function Image() {
   return new ImageResponse(
     <div
       style={{

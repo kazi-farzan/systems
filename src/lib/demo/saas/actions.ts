@@ -8,7 +8,8 @@
  */
 import { and, eq, ne, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { saasAccounts, saasSubscriptions, saasUsers } from "@/db/schema";
@@ -92,7 +93,7 @@ export async function createAccount(
   } catch (err) {
     return toActionError(err, DB_MESSAGES);
   }
-  refresh();
+  updateTag(DEMO_TAG.saas);
   return { ok: true, message: `${input.name} signed up.` };
 }
 
@@ -177,7 +178,7 @@ export async function updateAccount(
   } catch (err) {
     return toActionError(err, DB_MESSAGES);
   }
-  refresh();
+  updateTag(DEMO_TAG.saas);
   return { ok: true, message };
 }
 
@@ -190,7 +191,7 @@ export async function deleteAccount(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.saas);
   return { ok: true, message: "Account deleted, with its users, subscriptions and events." };
 }
 
@@ -201,6 +202,6 @@ export async function resetSaasDemo(): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.saas);
   return { ok: true, message: "Demo data reset: 90 days of signups and a month of activity." };
 }

@@ -2,6 +2,8 @@
  * Everything the SaaS dashboard READS. Server only.
  */
 import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import {
   asc,
   count,
@@ -31,7 +33,11 @@ const istDay = (column: typeof saasAccounts.createdAt | typeof saasEvents.occurr
 /** The live subscription of each account (canceled ones are history). */
 const live = ne(saasSubscriptions.status, "canceled");
 
-export async function getSaasStats(now: Date) {
+export async function getSaasStats() {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.saas);
+  const now = new Date(); // inside the cache: "now" is when this entry was filled
   const db = getDb();
   const today = dayKey(now);
   const firstDay = addDays(today, -29);
@@ -143,6 +149,9 @@ export type AccountSortKey = keyof typeof SORTS;
 export const ACCOUNT_SORT_KEYS = Object.keys(SORTS) as AccountSortKey[];
 
 export async function getAccountTable({ q, sort, dir, page }: TableQuery<AccountSortKey>) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.saas);
   const db = getDb();
   const term = q.trim();
   const where: SQL | undefined = term
@@ -197,6 +206,9 @@ export async function getAccountTable({ q, sort, dir, page }: TableQuery<Account
 
 /** One account with its people and subscription history, for the edit dialog. */
 export async function getAccountDetail(id: string) {
+  "use cache";
+  cacheLife("demo");
+  cacheTag(DEMO_TAG.saas);
   const db = getDb();
   const [[account], users, subs] = await Promise.all([
     db.select().from(saasAccounts).where(eq(saasAccounts.id, id)).limit(1),

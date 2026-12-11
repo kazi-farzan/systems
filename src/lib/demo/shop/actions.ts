@@ -11,7 +11,8 @@
  */
 import { eq, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
+import { DEMO_TAG } from "@/lib/demo/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { shopCustomers, shopOrderItems, shopOrders, shopProducts } from "@/db/schema";
@@ -83,7 +84,7 @@ export async function saveProduct(
   } catch (err) {
     return toActionError(err, DB_MESSAGES);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: id ? "Product saved." : "Product added." };
 }
 
@@ -99,7 +100,7 @@ export async function deleteProduct(id: string): Promise<ActionResult> {
         "This product is in past orders, and deleting it would break their history. Set its stock to 0 instead.",
     });
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Product deleted." };
 }
 
@@ -115,7 +116,7 @@ export async function restockProduct(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Restocked: 20 more on the shelf." };
 }
 
@@ -254,7 +255,7 @@ export async function createOrder(
   } catch (err) {
     return toActionError(err, DB_MESSAGES);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Order placed. It starts as pending." };
 }
 
@@ -285,7 +286,7 @@ export async function advanceOrder(id: string, to: keyof typeof MOVES): Promise<
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: move.done };
 }
 
@@ -317,7 +318,7 @@ export async function cancelOrder(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Order cancelled and its items returned to stock." };
 }
 
@@ -339,7 +340,7 @@ export async function deleteOrder(id: string): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Order deleted." };
 }
 
@@ -350,6 +351,6 @@ export async function resetShopDemo(): Promise<ActionResult> {
   } catch (err) {
     return toActionError(err);
   }
-  refresh();
+  updateTag(DEMO_TAG.shop);
   return { ok: true, message: "Demo data reset: a fresh month of orders." };
 }
