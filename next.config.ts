@@ -5,7 +5,9 @@ const isDev = process.env.NODE_ENV === "development";
 // Content-Security-Policy: the browser only runs scripts, styles, fonts and images from
 // this site itself, never from anywhere else. 'unsafe-inline' is needed because Next
 // writes small inline scripts into static pages; the stricter "nonce" version would make
-// every page render per request and lose the cached static shells. Dev also needs
+// every page render per request and lose the cached static shells (nonces also don't work
+// with Partial Prerendering, which cacheComponents turns on). The trade is small here: no
+// third-party scripts and no user-supplied HTML, so there's nothing to inject. Dev also needs
 // 'unsafe-eval' (React uses eval for its debugging overlay, never in production).
 const csp = [
   "default-src 'self'",
